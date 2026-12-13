@@ -4,11 +4,11 @@
 
 English · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-[![Layer separation and cursor tracking in KinuRig. Click to play the full demo.](https://p1.music.126.net/kinurig/kinurig-workflow-fc829038a307.gif)](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)
+[![Layer separation and cursor tracking in KinuRig. Click to play the full demo.](docs/workflow-preview.gif)](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)
 
 **[▶ Watch the full demo · 33 seconds](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)** · 1080p60 · Halo
 
-Recorded on V8 with some steps edited and sped up. Studio now runs workflow 8.2. The demo characters and soundtrack are separate from the source distribution.
+Recorded on V8 with some steps edited and sped up. Studio now runs workflow 8.2. The source distribution excludes the character model files and soundtrack.
 
 KinuRig brings workflow **8.2** to a local web studio, a JSON CLI and an [agent skill](skills/live2d-workbench/SKILL.md). Start with artwork you can use, a prompt, or a registered layer stack. Run the whole build after approving the drawing, or pause at the layer sheet to correct occlusion, materials and outlines. The same engine handles both paths.
 

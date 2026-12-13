@@ -2,11 +2,11 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · 日本語
 
-[![パーツ分けとカーソル追従のプレビュー。クリックでデモを再生](https://p1.music.126.net/kinurig/kinurig-workflow-fc829038a307.gif)](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)
+[![パーツ分けとカーソル追従のプレビュー。クリックでデモを再生](docs/workflow-preview.gif)](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)
 
 **[▶ デモを再生 · 33 秒](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)** · 1080p60 · Halo
 
-映像は V8 で収録し、制作工程の一部を編集・早送りしています。現在の Studio は 8.2 の工程を使用します。デモのキャラクターと音楽はソースに同梱しません。
+映像は V8 で収録し、制作工程の一部を編集・早送りしています。現在の Studio は 8.2 の工程を使用します。デモのキャラクターモデルのファイルと音楽はソースに同梱しません。
 
 KinuRig は **ワークフロー 8.2** をローカルの制作画面、JSON を返す CLI、[エージェント用の手順書](skills/live2d-workbench/SKILL.md)から利用できます。立ち絵、テキスト、位置合わせ済みレイヤーのいずれかを用意します。原画を確認した後で一括ビルドを実行するか、パーツ分けの段階で止めて絵師とモデラーが調整できます。
 

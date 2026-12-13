@@ -2,11 +2,11 @@
 
 [English](README.md) · 简体中文 · [日本語](README.ja.md)
 
-[![从原画拆图到鼠标跟随，点击播放 KinuRig 完整演示](https://p1.music.126.net/kinurig/kinurig-workflow-fc829038a307.gif)](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)
+[![从原画拆图到鼠标跟随，点击播放 KinuRig 完整演示](docs/workflow-preview.gif)](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)
 
 **[▶ 播放完整演示 · 33 秒](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)** · 1080p60 · Halo
 
-这段演示录自 V8，部分制作过程经过剪辑和加速。当前工作台使用 8.2 流程。演示角色和配乐不随源码分发。
+这段演示录自 V8，部分制作过程经过剪辑和加速。当前工作台使用 8.2 流程。演示角色的模型文件和配乐不随源码分发。
 
 KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 [Agent 技能](skills/live2d-workbench/SKILL.md)。可以从一张立绘、一句话或已经配准的分层开始。确认原画后，可以一键拆图、绑定、导出和检查，也可以停在分层阶段，交给画师修正，再由绑定师和审阅人继续。
 
