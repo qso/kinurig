@@ -1,0 +1,179 @@
+{
+  "$defs": {
+    "ArmGestureSpec": {
+      "additionalProperties": false,
+      "description": "A separately painted arm and hand that attach to the character's own shoulder.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z][a-z0-9_]{0,23}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "side": {
+          "enum": [
+            "left",
+            "right"
+          ],
+          "title": "Side",
+          "type": "string"
+        },
+        "prompt": {
+          "maxLength": 1200,
+          "minLength": 3,
+          "title": "Prompt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "side",
+        "prompt"
+      ],
+      "title": "ArmGestureSpec",
+      "type": "object"
+    },
+    "SceneSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "nb3_parallax"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "prompt": {
+          "default": "",
+          "maxLength": 4000,
+          "title": "Prompt",
+          "type": "string"
+        }
+      },
+      "title": "SceneSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Art, performance and delivery choices shared between the agent and Studio.",
+  "properties": {
+    "title": {
+      "default": "",
+      "maxLength": 60,
+      "title": "Title",
+      "type": "string"
+    },
+    "identity": {
+      "maxLength": 8000,
+      "minLength": 1,
+      "title": "Identity",
+      "type": "string"
+    },
+    "framing": {
+      "default": "full_body",
+      "enum": [
+        "half_body",
+        "full_body"
+      ],
+      "title": "Framing",
+      "type": "string"
+    },
+    "motion_profile": {
+      "default": "lively",
+      "enum": [
+        "calm",
+        "lively",
+        "dancer"
+      ],
+      "title": "Motion Profile",
+      "type": "string"
+    },
+    "stance": {
+      "default": "balanced",
+      "enum": [
+        "balanced",
+        "authored"
+      ],
+      "title": "Stance",
+      "type": "string"
+    },
+    "art_style_preset": {
+      "default": "pseudo_3d_painterly",
+      "enum": [
+        "pseudo_3d_painterly",
+        "cel_anime",
+        "custom"
+      ],
+      "title": "Art Style Preset",
+      "type": "string"
+    },
+    "style_reference_images": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 2,
+      "title": "Style Reference Images",
+      "type": "array"
+    },
+    "pose_packs": {
+      "items": {
+        "const": "hand_fan",
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Pose Packs",
+      "type": "array"
+    },
+    "arm_gestures": {
+      "items": {
+        "$ref": "#/$defs/ArmGestureSpec"
+      },
+      "maxItems": 2,
+      "title": "Arm Gestures",
+      "type": "array"
+    },
+    "dynamic_elements": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Dynamic Elements",
+      "type": "array"
+    },
+    "expressions": {
+      "items": {
+        "enum": [
+          "blush",
+          "star_eyes",
+          "heart_eyes",
+          "tears"
+        ],
+        "type": "string"
+      },
+      "title": "Expressions",
+      "type": "array"
+    },
+    "scene": {
+      "$ref": "#/$defs/SceneSpec"
+    },
+    "art_provider": {
+      "const": "configured",
+      "default": "configured",
+      "title": "Art Provider",
+      "type": "string"
+    }
+  },
+  "required": [
+    "identity"
+  ],
+  "title": "CharacterSpec",
+  "type": "object"
+}

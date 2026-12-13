@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light" />
+    <title>KinuRig</title>
+    <link rel="icon" href="/ui/mark.svg" />
+    <link rel="stylesheet" href="/ui/studio.css" />
+  </head>
+  <body>
+    <header id="top">
+      <h1>
+        <a class="logo" href="/"
+          ><img src="/ui/mark.svg" alt="" width="25" height="25" />KinuRig</a
+        >
+      </h1>
+      <div id="crumbs" class="line"></div>
+      <div class="spacer"></div>
+      <div id="tools" class="line"></div>
+    </header>
+    <main>
+      <aside id="left" aria-label="Layers">
+        <div id="modelBar"></div>
+        <div id="searchBar"></div>
+        <div id="tree" class="scroll"></div>
+        <div id="treeFoot" class="foot"></div>
+      </aside>
+      <section id="sheet">
+        <section id="workspace">
+          <nav id="modes"></nav>
+          <div id="stage" tabindex="0">
+            <canvas id="drawing"></canvas><canvas id="mesh"></canvas>
+            <div id="native"></div>
+            <div id="stageUI"></div>
+            <div id="empty"></div>
+          </div>
+          <div id="strip"></div>
+        </section>
+        <aside id="right">
+          <nav id="inspectTabs"></nav>
+          <div id="panel" class="scroll"></div>
+          <div id="actions"></div>
+        </aside>
+      </section>
+    </main>
+    <button id="veil" hidden data-action="dismiss"></button>
+    <dialog id="modal"></dialog>
+    <div id="notice" hidden role="status" aria-live="polite"></div>
+    <script src="/ui/app.js" type="module"></script>
+  </body>
+</html>

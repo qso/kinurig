@@ -1,0 +1,76 @@
+# KinuRig · 立ち絵から編集可能な Live2D へ
+
+[English](README.md) · [简体中文](README.zh-CN.md) · 日本語
+
+KinuRig は **ワークフロー 8.2** をローカルの制作画面、JSON を返す CLI、[エージェント用の手順書](skills/live2d-workbench/SKILL.md)から利用できます。立ち絵、テキスト、位置合わせ済みレイヤーのいずれかを用意します。原画を確認した後で一括ビルドを実行するか、パーツ分けの段階で止めて絵師とモデラーが調整できます。
+
+```text
+原画の確認 → パーツ分けと隠れた部分の補完 → 可動面の設計 → メッシュと物理設定 → 動作確認
+                  ↓                         ↓               ↓              ↓
+                分割 PSD                 配置済み PNG      Cubism 編集用   VTube / Web
+```
+
+## 制作環境を準備する
+
+動作を確認した環境は macOS です。Bash、[uv](https://docs.astral.sh/uv/)、`npx` を含む Node.js、`curl`、動作確認のための `libx264` 対応 FFmpeg を用意してください。POSIX のファイルロックを使います。Linux は対応するコンパイラとブラウザが必要で、動作は未検証です。作品、SDK、モデルの重みはリポジトリの外に保管してください。
+
+| 必須の機能 | 準備するもの |
+| --- | --- |
+| 原画、レイヤー分解、表情差分 | `gemini-nano-banana-3`、Interactions API と `layer_decomposition` を使える `GEMINI_API_KEY`。利用権と残りの利用枠も確認してください。 |
+| 顔の細部 | インストーラが専用環境に PyTorch を入れ、[Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) の重みを SHA-256 で検証します。 |
+| リギングと書き出し | [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1) を別途インストールします。`PATH` や macOS の標準アプリディレクトリにない場合は `KINURIG_PSD2LIVE` に実行ファイルを指定します。 |
+| プレビューと検査 | [Live2D 公式サイト](https://www.live2d.com/en/sdk/download/web/)から `CubismSdkForWeb-5-r.4.zip` を入手し、そのまま指定してください。セットアップ時に検証し、ローカルでビューアを組み立てます。Chrome または Playwright の Chromium を使います。 |
+
+このディレクトリで、パスを置き換えて実行します。キーの入力は画面に表示されません。新しいシェルでは環境変数を再設定するか、シークレット管理ツールを使ってください。`.env.example` は変数名の一覧です。
+
+```bash
+export KINURIG_PSD2LIVE="/absolute/path/to/psd2live"
+bash scripts/bootstrap.sh "/absolute/path/to/CubismSdkForWeb-5-r.4.zip"
+export GEMINI_API_KEY="$(.venv/bin/python -c 'import getpass; print(getpass.getpass("Gemini API key: "))')"
+uv run --frozen kinurig doctor --strict
+uv run --frozen kinurig studio
+```
+
+**http://127.0.0.1:8741** を開き、日本語を選びます。`doctor --strict` は不足があれば終了コード **2** を返します。ローカルの環境とキーの有無を検査します。外部 API の利用権や残高の照会は行いません。必須の機能が欠けている工程は停止します。完成済みのレイヤーはリギング工程に直接渡せます。課金対象の操作には毎回明示的な許可が必要です。画像、切り抜き、プロンプトが外部に送られるため、[データと費用](SECURITY.md)を先に確認してください。
+
+## 最初の制作
+
+1. **原画を確認する。** 使用許可のある立ち絵を選び、上半身または全身を指定します。動きに沿った分割には `dancer` を選びます。ほかに `calm` と `lively` があります。指、髪先、ウエストの輪郭を明確にし、背景は別にします。テキスト入力の場合は有料で原画を生成し、確認を待ちます。
+2. **レイヤーを確認する。** 一括ビルドかパーツ分けを選びます。階層ツリーで検索、非表示、単独表示を使い、髪の下の首や襟を調べます。位置とサイズが一致する PNG への差し替え、材質の変更は新しい版として残ります。
+3. **バインドして動かす。** メッシュ画面で実際に出力された頂点と三角形を確認します。動作画面でポインターを円状に動かし、端で切り返します。髪の根元、衣装の重なり、肘、まばたきを確認します。
+4. **レビューして納品する。** スライダーで二つの版を比較し、各パーツに署名付きコメントを残せます。未解決の指摘がある版は承認できません。過去の版を復元すると履歴を保ったまま新しい版になります。変更後は再ビルドし、QA と変換レポートを確認してください。
+
+## CLI とエージェント
+
+`MODEL_ID`、`REVISION_ID`、`LAYER_ID` は JSON の値に置き換えます。確認済みの立ち絵から一括で進める場合は次を実行します。
+
+```bash
+uv run --frozen kinurig new Portfolio --image "$HOME/art/portrait.png" --mode full_body --profile dancer
+uv run --frozen kinurig list
+uv run --frozen kinurig build MODEL_ID --allow-images
+uv run --frozen kinurig inspect MODEL_ID
+```
+
+レイヤーを確認してから進める場合は、原画の版を指定して次を実行します。
+
+```bash
+uv run --frozen kinurig cut MODEL_ID --base REVISION_ID --allow-images
+uv run --frozen kinurig inspect MODEL_ID
+uv run --frozen kinurig revise MODEL_ID --layer LAYER_ID --replace "$HOME/art/fix.png" --author Artist
+uv run --frozen kinurig build MODEL_ID
+uv run --frozen kinurig history MODEL_ID
+```
+
+テキスト入力には `new 名前 --prompt "説明" --allow-images`、分割済みの入力には `new 名前 --layout /path/to/layout_manifest.json` を使います。全身は `--mode full_body` を追加します。原画とテキストには `--spec` で[詳細設定](docs/character-spec.schema.json)を渡せます。[工程の詳細](docs/workflow-8.2.md)に再分割と復旧の手順があります。
+
+## 保存場所とトラブル対応
+
+標準の保存先は `~/.local/share/kinurig` です。変更する場合はセットアップの前に `KINURIG_HOME` を指定します。Studio を停止し、ディレクトリ全体をバックアップしてください。各版は `jobs/<版 ID>/` に保存されます。
+
+- `layers.zip` は分解したレイヤー、`sources.zip` は PSD、PNG、配置情報と `.psd2live`、`cubism.zip` は `.cmo3`、`.can3` と変換レポートを含みます。`vtube.zip` と `web.zip` は配信・再生用です。`manifest.json` と `qa/acting-review.json` で変換と再生の検査結果を確認できます。
+- `images` が不足する場合はサーバーを起動したシェルにキーを設定して再起動します。API が拒否した場合は利用権と残高も確認します。
+- `torch` や `weights` が不足する場合は再セットアップします。既存環境には `KINURIG_SR_PYTHON` と `KINURIG_SR_WEIGHTS` を指定できます。
+- `sdk`、`compiler`、`browser` が不足する場合は ZIP の版、実行権限、ブラウザを確認します。必要なら `uv run --frozen playwright install chromium` を実行します。
+- 処理が中断したら利用明細と履歴を確認してから `resume MODEL_ID` を使います。課金を伴う再開には再承認が必要です。`needs_review` の場合は該当箇所を確認して修正します。自動検査だけで作品の品質は保証できません。
+
+[設計](docs/architecture.md) · [貢献方法](CONTRIBUTING.md) · [サードパーティ](THIRD_PARTY.md) · [MIT](LICENSE)

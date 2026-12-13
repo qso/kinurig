@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kinurig"
+version = "0.1.0"
+description = "Local-first illustration to Live2D pipeline and revision studio."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "httpx>=0.28.0",
+    "mcp>=1.20,<2",
+    "numpy>=2.0.0",
+    "opencv-python-headless>=4.10.0",
+    "pillow>=11.0.0",
+    "playwright>=1.55,<2",
+    "psd-tools>=1.10.0",
+    "pydantic>=2.10.0",
+    "python-multipart>=0.0.20",
+    "scipy>=1.14.0",
+    "starlette>=0.49",
+    "uvicorn>=0.34",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+kinurig = "kinurig.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kinurig"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+ignore = ["E741", "E731"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/kinurig", "scripts", "skills", "docs", "tests", "LICENSE", "README.md", "README.zh-CN.md", "README.ja.md", "SECURITY.md", "CONTRIBUTING.md", "THIRD_PARTY.md", "pyproject.toml", "uv.lock", ".env.example"]
