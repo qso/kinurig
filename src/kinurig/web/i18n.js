@@ -122,8 +122,11 @@ newRev|New illustration|新原画|原画を追加
 branchHint|Create a new source revision from this snapshot. History and compiled files stay intact.|从此快照新建源稿版本，保留原有历史与导出文件。|このスナップショットから新しい原画版を作成します。過去の出力は保持されます。
 confirmArt|Confirm this drawing for production. You can stop at the layered PSD or continue through export.|确认使用此稿制作。可先审阅分层 PSD，也可直接完成绑定和导出。|この原画を使用します。分割後に確認するか、出力まで続けられます。
 confirmBuild|Create a separate revision and run the local compiler. Source layers stay intact.|新建独立版本并在本机运行编译，当前源稿保持不变。|新しい版でローカルコンパイラを実行します。元のレイヤーは保持されます。
-no_portrait|Install the verified weights and PyTorch before splitting.|自动拆层前请安装校验过的超分权重和 PyTorch。|自動分割には検証済みの重みと PyTorch が必要です。
-no_images|Drawing requires Nano Banana 3. Splitting also requires Real-ESRGAN and PyTorch.|生图需要 Nano Banana 3，自动分层还需要 Real-ESRGAN 和 PyTorch。|生成には Nano Banana 3、パーツ分けには Real-ESRGAN と PyTorch も必要です。
+no_portrait|Install verified weights and PyTorch, or explicitly select native resolution.|请安装已校验的权重和 PyTorch，或明确选择保留原图分辨率。|検証済みの重みと PyTorch を用意するか、原寸モードを選択してください。
+no_images|Drawing and separation require Nano Banana 3 access.|生图与拆层需要 Nano Banana 3 权限。|原画生成とパーツ分けには Nano Banana 3 の利用権が必要です。
+nativeHint|Native texture mode. Small facial details may look softer up close. Separation and QA are unchanged.|已选择原图分辨率。五官特写可能较柔和，拆层和验收流程保持不变。|原寸モードです。顔の細部は拡大時に甘くなる場合があります。分割と検査は通常どおり行います。
+nativeUsed|This revision kept the original portrait resolution.|该版本保留了面部原图分辨率，未做局部超分。|この版は顔のテクスチャを原寸で保持しています。
+detailReport|Portrait detail · JSON|面部纹理记录 · JSON|顔のテクスチャ記録 · JSON
 no_compiler|Binding requires PSD2Live, Node, Cubism Web SDK and Chrome or Chromium.|绑定需要 PSD2Live、Node、Cubism Web SDK 和 Chrome 或 Chromium。|バインドには PSD2Live、Node、Cubism Web SDK と Chrome または Chromium が必要です。
 images|Image provider|图像服务|画像サービス
 compiler|PSD2Live|PSD2Live|PSD2Live

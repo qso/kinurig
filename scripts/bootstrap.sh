@@ -3,17 +3,33 @@
 set -euo pipefail
 umask 077
 unset GEMINI_API_KEY
-if [[ $# -ne 1 || ! -f "$1" ]]; then
-    echo 'Usage: bash scripts/bootstrap.sh /path/to/CubismSdkForWeb-5-r.4.zip' >&2
+if [[ $# -gt 1 || ( $# -eq 1 && ! -f "$1" ) ]]; then
+    echo 'Usage: bash scripts/bootstrap.sh [/path/to/CubismSdkForWeb-5-r.4.zip]' >&2
     exit 64
 fi
-sdk="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+sdk=""
+if [[ $# -eq 1 ]]; then sdk="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; fi
+case "${KINURIG_PORTRAIT-required}" in
+    required|native) ;;
+    *) echo 'KINURIG_PORTRAIT must be required or native.' >&2; exit 64 ;;
+esac
 cd "$(dirname "$0")/.."
 for cmd in uv node curl ffmpeg; do
     if ! command -v "$cmd" >/dev/null; then echo "Missing $cmd" >&2; exit 1; fi
 done
 uv sync --frozen --python 3.13
-uv run --frozen kinurig setup --sdk-zip "$sdk"
+if [[ -n "$sdk" ]]; then
+    uv run --frozen kinurig setup --sdk-zip "$sdk"
+else
+    .venv/bin/python - <<'PYTHON'
+from kinurig.engine.cubism_view.runtime import runtime_cache, SDK
+if not all((runtime_cache() / f).is_file() for f in ("core.js","framework.js")):
+    raise SystemExit(f"First installation requires the official {SDK}.zip. Pass the ZIP path to bootstrap.sh.")
+PYTHON
+fi
+if [[ "${KINURIG_PORTRAIT-required}" == native ]]; then
+    echo 'Native resolution selected. Keeping portrait textures at their original size.'
+else
 cache="$HOME/.cache/kinurig"
 mkdir -p "$cache"
 if [[ -z "${KINURIG_SR_PYTHON:-}" ]]; then
@@ -35,6 +51,7 @@ if hashlib.sha256(p.read_bytes()).hexdigest() != SHA256:
     raise SystemExit('Unexpected weights digest')
 p.replace(sys.argv[2])
 PY
+fi
 fi
 if [[ ! -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ]] && ! command -v google-chrome >/dev/null; then
     uv run --frozen playwright install chromium

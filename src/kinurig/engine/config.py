@@ -48,7 +48,7 @@ class RoutingConfig(BaseModel):
     scene_background_mode: Literal["none", "nb3_parallax"] = "none"
     video_upscale_engine: Literal["none"] = "none"
     video_target_fps: int = Field(default=60, ge=1, le=120)
-    portrait_detail: Literal["required"] = "required"
+    portrait_detail: Literal["required", "native"] = "required"
 
 
 class RiggingConfig(BaseModel):
@@ -101,7 +101,9 @@ def binary_path() -> Path:
 
 
 def load_config() -> PipelineConfig:
-    cfg = PipelineConfig()
+    cfg = PipelineConfig(
+        routing=RoutingConfig(portrait_detail=os.environ.get("KINURIG_PORTRAIT", "required"))
+    )
     cfg.project.outputs_dir = str(project_root() / "jobs")
     cfg.rigging.psd2live_bin = str(binary_path())
     return cfg

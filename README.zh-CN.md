@@ -10,6 +10,16 @@ KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 
            分层 PSD          配准 PNG 与清单     Cubism 工程     VTube / Web
 ```
 
+## [让 Agent 帮你安装](docs/agent-install.md)
+
+把源码目录交给能执行终端命令的 Agent，复制下面这段话即可。首次安装仍需你本人获取官方 SDK 并在本机配置密钥。
+
+```text
+请按 docs/agent-install.md 在这台电脑安装 KinuRig 8.2，使用默认高画质模式。检查依赖，完成本地安装，运行 doctor --strict，启动并打开工作台，把体验地址和缺项发给我。需要我获取 SDK 或配置密钥时，告诉我具体做法。不要在聊天里索取密钥，不要上传素材、创建角色或调用付费 API。
+```
+
+**可选的原图分辨率模式**。默认会给低分辨率的五官、前发等小图层做 Real-ESRGAN 局部超分。如果不想安装权重和 PyTorch，在运行安装脚本前执行 `export KINURIG_PORTRAIT=native`，每次启动工作台或运行 CLI 也使用该设置。也可以直接在上面的提示词中指定这个模式。它保留原始像素，特写可能不够锐利。抠图、自动分层、表情和绑定验收照常运行，图片 API 仍然必需。要恢复默认模式，执行 `unset KINURIG_PORTRAIT`，重新运行安装脚本并重启工作台。已有版本不会被改写。
+
 ## 先准备完整的制作环境
 
 已在 macOS 上验证。准备 Bash、[uv](https://docs.astral.sh/uv/)、含 `npx` 的 Node.js、`curl` 和支持 `libx264` 的 FFmpeg（用于动作验收）。工程使用 POSIX 文件锁。Linux 需有兼容的编译器和浏览器，尚未在此环境实测。请把素材、SDK、权重和私有数据保存在仓库外。
@@ -17,7 +27,7 @@ KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 
 | 必需能力 | 配置方式 |
 | --- | --- |
 | 原画、分层、表情差分 | 准备一个能访问 `gemini-nano-banana-3`、Interactions API 和 `layer_decomposition` 的 `GEMINI_API_KEY`。账号还需要相应权限和额度。 |
-| 面部细节 | 安装脚本在隔离环境安装 PyTorch，下载并校验 [Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) 权重。 |
+| 面部细节（默认） | 安装脚本在隔离环境安装 PyTorch，下载并校验 [Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) 权重。 |
 | 绑定与导出 | 单独安装 [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1)。若程序不在 `PATH` 或 macOS 标准应用目录，把 `KINURIG_PSD2LIVE` 指向可执行文件。 |
 | 原生预览与验收 | 在 [Live2D 官网](https://www.live2d.com/en/sdk/download/web/) 获取原版 `CubismSdkForWeb-5-r.4.zip`，保持压缩包原样。脚本校验后在本机构建运行环境。浏览器用 Chrome 或 Playwright Chromium。 |
 

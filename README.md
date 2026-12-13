@@ -12,6 +12,16 @@ Drawing → separation & inpainting → motion surfaces → mesh & binding → n
          editable PSD             registered PNGs     Cubism project   VTube / Web
 ```
 
+## [Install with a coding agent](docs/agent-install.md)
+
+Give a terminal-capable agent the source folder and paste this prompt. You supply the official SDK and configure your own credentials locally.
+
+```text
+Follow docs/agent-install.md to install KinuRig workflow 8.2 here with the default high-detail profile. Check dependencies, install local tools, run doctor --strict, start and open Studio, and return the local URL and any missing requirements. Tell me how to obtain the SDK or configure credentials locally if necessary. Never request keys in chat, upload art, create a model or call paid APIs.
+```
+
+**Optional original resolution.** The default uses Real-ESRGAN for small facial and front hair textures. To omit those weights and PyTorch, set `export KINURIG_PORTRAIT=native` before installation and again in each new Studio or CLI shell. You can request that mode in the agent prompt. Original pixels are preserved and close-ups can be softer. Image access, mattes, separation, expressions, rigging and QA remain unchanged. To restore the default use `unset KINURIG_PORTRAIT`, rerun bootstrap and restart Studio. Existing revisions are preserved.
+
 ## Set up a production workstation
 
 Use macOS with Bash, [uv](https://docs.astral.sh/uv/), Node.js with `npx`, `curl`, and FFmpeg with the `libx264` encoder for action previews. The source uses POSIX file locks. Linux requires a compatible compiler and browser and has not been verified here. Use a trusted local account. Put models, SDKs and art **outside** your checkout.
@@ -19,7 +29,7 @@ Use macOS with Bash, [uv](https://docs.astral.sh/uv/), Node.js with `npx`, `curl
 | Required capability | How to supply it |
 | --- | --- |
 | Drawing and separation | Export `GEMINI_API_KEY` with access to `gemini-nano-banana-3` and the Interactions API including `layer_decomposition`. A key alone cannot prove access or quota. |
-| Portrait detail | Bootstrap installs PyTorch in an isolated environment and verifies [Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) weights by SHA-256. |
+| Portrait detail (default) | Bootstrap installs PyTorch in an isolated environment and verifies [Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) weights by SHA-256. |
 | Binding and export | Install [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1) separately. Set `KINURIG_PSD2LIVE` to its executable if it is outside `PATH` or `/Applications`. |
 | Playback and QA | Obtain `CubismSdkForWeb-5-r.4.zip` from [Live2D](https://www.live2d.com/en/sdk/download/web/). Keep the original ZIP. Bootstrap verifies it and builds the viewer locally. Use Chrome or the Playwright Chromium installation. |
 

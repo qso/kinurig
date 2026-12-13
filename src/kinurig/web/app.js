@@ -605,6 +605,8 @@ function renderPanel() {
   if (panel.dataset.tab === tab) panel.scrollTop = former;
   else panel.scrollTop = 0;
   panel.dataset.tab = tab;
+  if (info.native_portrait)
+    panel.insertAdjacentHTML("afterbegin", alertLine("nativeUsed"));
   const act = current().state === "art" ? "produce" : "build";
   $("#actions").innerHTML = good(current())
     ? `<div class="line"><span class="status ${current().state}">${t(current().state)}</span><small>${t(model.mode)}</small></div>${btn(act, "play", act === "produce" ? "auto" : "build", "primary wide")}`
@@ -630,6 +632,7 @@ const consent = () =>
   `<label class="consent"><input type="checkbox" name="consent" required>${t("consent")}</label>`;
 const alertLine = (key) => `<p class="warning">${esc(t(key))}</p>`;
 const files = {
+  detail: t("detailReport"),
   manifest: t("download0"),
   motion: t("download1"),
   cuts: t("download2"),
@@ -681,9 +684,19 @@ function dialog(title, body, button, handler, extra = "") {
   if (!modal.open) modal.showModal();
 }
 function settings() {
+  const native = cap("portrait_mode") === "native";
+  const services = [
+    "images",
+    ...(native ? [] : ["weights", "torch"]),
+    "compiler",
+    "node",
+    "sdk",
+    "browser",
+    "ffmpeg",
+  ];
   dialog(
     "settings",
-    `<p>${t("requirements")}</p><div class="services">${["images", "weights", "torch", "compiler", "node", "sdk", "browser", "ffmpeg"].map((key) => `<div class="line">${key === "images" ? esc(t(key) + " · " + cap("provider")) : t(key)}<div class="spacer"></div>${tag(t(cap(key) ? "configured" : "missing"), cap(key) ? "yes" : "")}</div>`).join("")}</div><p class="hint">${t("setupHelp")}</p><div class="commands"><code>kinurig doctor</code><code>kinurig setup --sdk-zip PATH</code></div>${authorField()}<div class="hint">KinuRig ${esc(catalog.version)} · Workflow ${esc(catalog.workflow)}</div>`,
+    `<p>${t("requirements")}</p>${native ? alertLine("nativeHint") : ""}<div class="services">${services.map((key) => `<div class="line">${key === "images" ? esc(t(key) + " · " + cap("provider")) : t(key)}<div class="spacer"></div>${tag(t(cap(key) ? "configured" : "missing"), cap(key) ? "yes" : "")}</div>`).join("")}</div><p class="hint">${t("setupHelp")}</p><div class="commands"><code>kinurig doctor</code><code>kinurig setup --sdk-zip PATH</code></div>${authorField()}<div class="hint">KinuRig ${esc(catalog.version)} · Workflow ${esc(catalog.workflow)}</div>`,
     "check",
     () => {},
   );
@@ -750,7 +763,7 @@ function revisionDialog(kind, from) {
         alertLine(
           images && !cap("images")
             ? "no_images"
-            : images && !cap("portrait")
+            : images && !cap("cutting")
               ? "no_portrait"
               : !cap("ffmpeg")
                 ? "no_encoder"
@@ -762,6 +775,9 @@ function revisionDialog(kind, from) {
     }
     hint =
       `<p>${t(images ? "confirmArt" : "confirmBuild")}</p>` +
+      (images && cap("portrait_mode") === "native"
+        ? alertLine("nativeHint")
+        : "") +
       (images ? consent() : "");
     if (images && hasRig)
       more = `<button type="submit" value="cut" class="outline">${t("cut")}</button>`;

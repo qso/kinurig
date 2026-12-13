@@ -193,6 +193,10 @@ def submit(
             part_plan=part_plan,
             scene_prompt=spec.scene.prompt if spec else "",
         )
+        if kind in ("auto", "cut"):
+            state = read_job(root)
+            state["portrait_mode"] = cfg.routing.portrait_detail
+            write_json(root / "job.json", state)
         if spec:
             write_json(root / "character_spec.json", spec.model_dump())
             if (
@@ -345,6 +349,9 @@ def execute(pid, rid):
 def recover(pid, rid, consent=False):
     """Recover an interrupted job in place only until its first successful snapshot."""
     rev = db.revision(db.get(pid), rid)
+    if rev["kind"] in ("auto", "cut"):
+        selected = read_job(job(rid)).get("portrait_mode", "required")
+        check(load_config().routing.portrait_detail == selected, "portrait_mode_changed")
     require(rev["kind"])
     check(rev["kind"] in ("auto", "cut", "build"), "invalid")
     check(rev["kind"] == "build" or consent, "consent")

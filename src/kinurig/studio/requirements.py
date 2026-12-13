@@ -57,23 +57,27 @@ def _browser():
 
 
 def capabilities():
-    model = load_config().providers.nano_banana3
+    cfg = load_config()
+    model = cfg.providers.nano_banana3
+    native = cfg.routing.portrait_detail == "native"
     executable = binary_path()
     images = bool((resolve_gemini_api_key(model) or "").strip())
     weights = sr.weights_path()
     worker = sr._worker()
     verified = (
-        weights.is_file()
+        not native
+        and weights.is_file()
         and weights.stat().st_size < 16_000_000
         and hashlib.sha256(weights.read_bytes()).hexdigest() == sr.SHA256
     )
-    torch = worker.is_file() and _can_infer(str(worker), worker.stat().st_mtime_ns)
+    torch = not native and worker.is_file() and _can_infer(str(worker), worker.stat().st_mtime_ns)
     ffmpeg = shutil.which("ffmpeg")
     caps = dict(
         provider=model.model,
         images=images,
         weights=verified,
         torch=torch,
+        portrait_mode=cfg.routing.portrait_detail,
         portrait=verified and torch,
         compiler=executable.is_file() and os.access(executable, os.X_OK),
         sdk=all((runtime_cache() / name).is_file() for name in ("framework.js", "core.js")),
@@ -81,12 +85,12 @@ def capabilities():
         browser=_browser(),
         ffmpeg=bool(ffmpeg and _can_encode(ffmpeg, Path(ffmpeg).stat().st_mtime_ns)),
     )
-    caps["cutting"] = caps["images"] and caps["portrait"]
+    caps["cutting"] = caps["images"] and (native or caps["portrait"])
     caps["binding"] = all(caps[key] for key in ("compiler", "sdk", "node", "browser", "ffmpeg"))
     caps["missing"] = [
         key
         for key in ("images", "weights", "torch", "compiler", "sdk", "node", "browser", "ffmpeg")
-        if not caps[key]
+        if not caps[key] and not (native and key in {"weights", "torch"})
     ]
     caps["ready"] = not caps["missing"]
     return caps
@@ -99,7 +103,7 @@ def require(kind):
     if kind in {"draw", "cut", "auto"}:
         check(caps["images"], "no_images")
     if kind in {"cut", "auto"}:
-        check(caps["portrait"], "no_portrait")
+        check(caps["cutting"], "no_portrait")
     if kind in {"build", "auto"}:
         check(caps["ffmpeg"], "no_encoder")
         check(caps["binding"], "no_compiler")

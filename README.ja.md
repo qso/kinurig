@@ -10,6 +10,16 @@ KinuRig は **ワークフロー 8.2** をローカルの制作画面、JSON を
                 分割 PSD                 配置済み PNG      Cubism 編集用   VTube / Web
 ```
 
+## [エージェントにインストールを依頼する](docs/agent-install.md)
+
+ソースフォルダを開き、ターミナルを操作できるエージェントに次の文章を渡します。公式 SDK の入手とキーの設定はご本人が行ってください。
+
+```text
+docs/agent-install.md に従って、この端末に KinuRig 8.2 を標準の高精細設定でインストールしてください。依存関係を確認し、doctor --strict を実行して Studio を開き、ローカル URL と不足項目を教えてください。SDK の取得やキーの設定が必要なら手順を示してください。チャットでキーを求めたり、画像の送信、モデルの作成、有料 API の呼び出しを行ったりしないでください。
+```
+
+**原寸モードを選ぶ場合**、インストール前と起動時の各シェルで `export KINURIG_PORTRAIT=native` を実行します。上記の依頼文でも指定できます。標準で小さな顔パーツや前髪に使う Real-ESRGAN と PyTorch を省き、元の画素を保持します。拡大時の精細さが下がる場合があります。切り抜き、分割、表情、バインド、検査と画像 API の要件は変わりません。標準に戻すには `unset KINURIG_PORTRAIT` の後に再セットアップして Studio を再起動します。既存の版は変更されません。
+
 ## 制作環境を準備する
 
 動作を確認した環境は macOS です。Bash、[uv](https://docs.astral.sh/uv/)、`npx` を含む Node.js、`curl`、動作確認のための `libx264` 対応 FFmpeg を用意してください。POSIX のファイルロックを使います。Linux は対応するコンパイラとブラウザが必要で、動作は未検証です。作品、SDK、モデルの重みはリポジトリの外に保管してください。
@@ -17,7 +27,7 @@ KinuRig は **ワークフロー 8.2** をローカルの制作画面、JSON を
 | 必須の機能 | 準備するもの |
 | --- | --- |
 | 原画、レイヤー分解、表情差分 | `gemini-nano-banana-3`、Interactions API と `layer_decomposition` を使える `GEMINI_API_KEY`。利用権と残りの利用枠も確認してください。 |
-| 顔の細部 | インストーラが専用環境に PyTorch を入れ、[Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) の重みを SHA-256 で検証します。 |
+| 顔の細部（標準） | インストーラが専用環境に PyTorch を入れ、[Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) の重みを SHA-256 で検証します。 |
 | リギングと書き出し | [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1) を別途インストールします。`PATH` や macOS の標準アプリディレクトリにない場合は `KINURIG_PSD2LIVE` に実行ファイルを指定します。 |
 | プレビューと検査 | [Live2D 公式サイト](https://www.live2d.com/en/sdk/download/web/)から `CubismSdkForWeb-5-r.4.zip` を入手し、そのまま指定してください。セットアップ時に検証し、ローカルでビューアを組み立てます。Chrome または Playwright の Chromium を使います。 |
 

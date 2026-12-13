@@ -56,7 +56,8 @@ def _seed_scale(previous, manifest, profile):
         return previous_scale
     # A density-only revision can use the old scale as a starting guess,
     # never its verdict. Require the same approved art and orbital geometry.
-    if manifest.with_name("portrait-detail.json").is_file():
+    detail = manifest.with_name("portrait-detail.json")
+    if detail.is_file() and json.loads(detail.read_bytes()).get("method") != "keep_native":
 
         def anchors(path):
             data = json.loads(path.read_bytes())

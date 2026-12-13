@@ -160,7 +160,7 @@ def collect(root, config, *, previous=None):
         write_json(qa / "mouth-backing.json", backing)
         files["张嘴底画覆盖"] = "qa/mouth-backing.json"
     if manifest.with_name("portrait-detail.json").is_file():
-        files["五官局部超分记录"] = SOURCE + "/portrait-detail.json"
+        files["五官纹理分辨率记录"] = SOURCE + "/portrait-detail.json"
     if (qa / "approved-face.png").is_file():
         files["面部原画与分层重组"] = "qa/approved-face.png"
     web = (runtime_folder(root) / "wallpaper_config.json").is_file()

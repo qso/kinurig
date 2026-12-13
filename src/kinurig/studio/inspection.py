@@ -26,6 +26,7 @@ ARTIFACTS = {
     "layout": SOURCE + "/" + MANIFEST,
     "rig": SOURCE + "/character.psd2live",
     "acting": "qa/acting-review.json",
+    "detail": SOURCE + "/portrait-detail.json",
     "poses": "qa/poses.png",
     "restack": "qa/restack.png",
     "cuts": "qa/portrait-cuts.json",
@@ -157,6 +158,9 @@ def inspect(model, rid):
         native=(root / "qa/native-view/cubism-view.json").is_file(),
         artifacts=[key for key, path in ARTIFACTS.items() if (root / path).is_file()],
     )
+    detail = root / SOURCE / "portrait-detail.json"
+    if detail.is_file():
+        result["native_portrait"] = read(detail).get("reason") == "native_requested"
     if (root / SOURCE / MANIFEST).is_file():
         result["canvas"], result["layers"] = manifest_rows(root)
     elif result["preview"]:

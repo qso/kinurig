@@ -97,10 +97,18 @@ def _combine(raw, enlarged, pad):
 
 
 def prepare_portrait(manifest, mode="required"):
-    if mode != "required":
-        raise ValueError("8.2 requires portrait super-resolution")
     """Only work on a generated staging layout, never edit a submitted source."""
     manifest = Path(manifest)
+    if mode == "native":
+        # This choice affects only texture density. Preserve every RGBA byte and
+        # all layer coordinates. Keep a durable record even after re-binding.
+        report = dict(
+            version=1, status="skipped", method="keep_native", reason="native_requested", layers={}
+        )
+        manifest.with_name("portrait-detail.json").write_text(json.dumps(report, indent=2))
+        return report
+    if mode != "required":
+        raise ValueError("Invalid portrait mode")
     root = manifest.parent
     layout = json.loads(manifest.read_bytes())
     # A shared PNG may serve a different role at a different density. Do not

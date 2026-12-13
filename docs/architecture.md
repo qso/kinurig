@@ -16,7 +16,7 @@ KinuRig has one production path. The web interface and agent use the same revisi
 
 | Boundary | Responsibility |
 | --- | --- |
-| `studio/requirements.py` | Check stage requirements before work. `draw` needs image access. `cut` also needs portrait inference. `build` on layers needs the compiler, Node, SDK, browser and FFmpeg with libx264. The complete build requires all of them. |
+| `studio/requirements.py` | Check stage requirements before work. `draw` needs image access. `cut` also needs portrait inference in the default profile. The explicit native profile preserves the original textures. `build` on layers needs the compiler, Node, SDK, browser and FFmpeg with libx264. The complete build requires all of them. |
 | `studio/store.py` | Local model index, immutable completed snapshots, locking, expected-head checks, history and review threads. A failed job remains visible. |
 | `engine/providers/` | The image protocol, pending requests and usage. Credentials stay in the server process and the authorized image worker. |
 | `engine/artprep/` and `engine/packaging/` | Register painted layers, prepare expressions, plan independent motion surfaces, produce editable PSD and density-preserving layout files. |

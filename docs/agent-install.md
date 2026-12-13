@@ -1,0 +1,41 @@
+# Install KinuRig with a coding agent
+
+[English](../README.md) · [简体中文](../README.zh-CN.md) · [日本語](../README.ja.md)
+
+Use this runbook from the root of the **source checkout or extracted source ZIP**. Follow the user's language. The goal is a working local Studio with a verified environment. No paid request, example character, art upload, model build or publishing is part of setup.
+
+## 1. Check prerequisites
+
+- Use a trusted local macOS workstation. Check for Bash, uv, Node.js with npx, curl and FFmpeg with a libx264 encoder. The installer uses Python 3.13 via uv. Linux needs compatible external tools and a browser. Native Windows has no POSIX file lock support.
+- Inspect the provided checkout and use its lockfile. Use the user's package manager and trusted distribution channels for missing tools within the permission they gave. Avoid changes to global configuration. Keep dependencies, credentials and client material out of Git.
+- Run `uv sync --frozen --python 3.13` and `.venv/bin/kinurig doctor`. Check the reported fields. Never dump the environment. The default profile is `required`. Only select `export KINURIG_PORTRAIT=native` if the user chooses original texture resolution. Set it before both bootstrap and Studio, including on restart.
+- Locate [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1) in PATH or the standard macOS location. If it is elsewhere set `KINURIG_PSD2LIVE` to the executable. Do not copy the app into the checkout. If a download or license decision requires the owner, provide the exact official link and finish other independent steps.
+- For first setup the owner must obtain the official [Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) under its terms. Request the **path** to the unchanged `CubismSdkForWeb-5-r.4.zip`. Never accept terms on the user's behalf. Do not fetch an unofficial archive, bypass the digest or copy another project's runtime into the distribution. If the active library already has the required runtime, skip the archive.
+- Use the existing `KINURIG_HOME` or default library. Do not reset it. When preparing a separate library, keep it outside the repository and set its path before setup.
+
+## 2. Install the local tools
+
+For first setup replace the path with the supplied file. On a repeat install with a verified runtime, run the same command without the argument.
+
+```bash
+bash scripts/bootstrap.sh "/path/to/CubismSdkForWeb-5-r.4.zip"
+```
+
+The script sets up the local viewer, checks dependencies and installs Chromium if needed. The default path installs isolated PyTorch and SHA-256 checked Real-ESRGAN weights. Original resolution skips these two components. Do not switch profiles automatically after an error. If the SDK is missing, identify that dependency and its next step. Keep all other checks explicit.
+
+## 3. Verify access and open Studio
+
+Use a key supplied by the user's secret manager or inherited server environment. Do not ask the user to paste a key in chat. Never put secrets in command arguments, repository files or logs. If the key is missing, tell the user to use the hidden prompt in the README in their own terminal and start Studio from that same shell. The agent's shell may not inherit variables from a different terminal.
+
+```bash
+.venv/bin/kinurig doctor --strict
+.venv/bin/kinurig studio --port 8741
+```
+
+Run the server as a persistent local process. If the port is busy, verify an existing KinuRig instance or choose a free loopback port. Do not terminate unrelated processes. Without a key, Studio can still open local data for inspection. Report missing capabilities and keep production marked incomplete. The preflight checks local prerequisites and key presence only. It never checks online entitlement, model availability or remaining credit.
+
+## 4. Return a verifiable handoff
+
+1. Confirm the root page loads. Read the local `/api` response, summarizing only workflow, version, portrait mode, readiness and missing capabilities. Do not print the model list or private paths.
+2. Confirm the setup dialog lists the expected capabilities. A new library starts empty. Do not generate content to populate it.
+3. Give the user the working loopback link and restart command, including any required non-secret environment settings. State which prerequisites remain, whether the reduced portrait option was selected, and that no paid API call was made.

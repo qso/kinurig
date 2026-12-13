@@ -20,7 +20,7 @@ kinurig inspect MODEL_ID
 
 `build MODEL_ID --allow-images` from `art` runs the full chain. For an intermediate handoff use `cut MODEL_ID --allow-images`. A `live2d-part-plan` can be supplied using `--part-plan FILE` at this step. Its regions and curves belong to that drawing. The engine scales these into the coordinate system of each extraction pass. Image requests use `gemini-nano-banana-3`, Interactions revision `2026-05-20`, high thinking level and a 360-second timeout. Default art and decomposition calls use 2K, variants use 1K. Several calls may be needed for one revision.
 
-The engine registers extraction passes, removes stray matte, separates lashes from the iris, prepares an open-mouth difference and retains dense facial plates. It applies the pinned portrait model to eligible plates. A sufficiently detailed original can be kept at native resolution. Missing dependencies or failed inference stop the operation. Review whether a newly exposed area belongs to hair, skin, lining or transparent space. An unobserved surface is an artistic decision. Repeating edge colour across a large missing region can create streaks.
+The engine registers extraction passes, removes stray matte, separates lashes from the iris, prepares an open-mouth difference and retains dense facial plates. By default it applies the pinned portrait model to eligible plates. A sufficiently detailed original can be kept at native resolution. Missing dependencies or failed inference stop the operation. Review whether a newly exposed area belongs to hair, skin, lining or transparent space. An unobserved surface is an artistic decision. Repeating edge colour across a large missing region can create streaks.
 
 | Element | Inspect during separation | Inspect in motion |
 | --- | --- | --- |
@@ -28,6 +28,8 @@ The engine registers extraction passes, removes stray matte, separates lashes fr
 | Ribbons and skirt | Separate anchors, loose tails, folds, lining and trim. Check curved strips along their length. | Look for sliding attachments, elastic stretching and edges exposing blank paint. |
 | Torso and arms | Keep fitted panels distinct from loose cloth. Check shoulder, elbow and wrist ownership and gesture variants. | Watch sleeves crossing joints, linked hands, torso seams and occlusion. |
 | Face and jewelry | Preserve ear occlusion, mouth interior and independent attachments. | Check profile turns, blinks and a rigid pendant swinging about its mount. |
+
+For explicit original resolution, set `KINURIG_PORTRAIT=native` for installation and execution. The service still performs all image passes. The source includes `portrait-detail.json` with `reason=native_requested` and unchanged RGBA plates. Resume a job with its original profile. To switch profiles start a new revision from the drawing.
 
 ## 3. Edit a layout before compiling
 
