@@ -1,5 +1,14 @@
 import { $, esc, icon, btn, ib, opt, v, request } from "./ui.js";
 import { lang, t } from "./i18n.js";
+import {
+  groupName,
+  displayName,
+  searchTerms,
+  tagName,
+  clipName,
+  adjustment,
+  technical,
+} from "./names.js";
 import { Stage } from "./stage.js";
 const path = (id) => "/api/models/" + id,
   url = (id, r) => path(id) + "/revisions/" + r;
@@ -220,6 +229,7 @@ function renderHeader() {
       )}</select></label>${ib("settings", "gear", "settings")} ${model ? btn("export", "export", "export", "outline export", good(current()) ? "" : "disabled") : ""}`;
 }
 function renderLeft() {
+  $("#left").setAttribute("aria-label", t("parts"));
   $("#modelBar").innerHTML =
     `<div class="line titleRow">${icon("layers", 17)}<h2>${t("parts")}</h2><span class="count">${rows.length}</span><div class="spacer"></div>${ib("fold", "collapse", "collapse")}${ib("dismiss", "close", "close", "drawerClose")}</div>`;
   $("#searchBar").innerHTML =
@@ -230,9 +240,9 @@ function renderTree() {
   const q = query.trim().toLowerCase(),
     match = (r) =>
       !q ||
-      [r.id, r.name, r.group, t(r.material), ...r.tags].some((s) =>
-        s.toLowerCase().includes(q),
-      );
+      [...searchTerms(r), t(r.material), stage.geometry?.[r.id]?.parameter]
+        .filter(Boolean)
+        .some((s) => s.toLowerCase().includes(q));
   const pass = new Set(
     current()
       .reviews.filter((x) => x.kind === "pass")
@@ -257,7 +267,7 @@ function renderTree() {
       const matches = g.all.filter(match);
       if (!matches.length) continue;
       const open = !!q || openGroups.has(g.path);
-      html += `<div class="row folder" style="--depth:${depth}"><button type="button" class="rowLabel" data-action="group" data-id="${esc(g.path)}" aria-expanded="${open}">${icon(open ? "down" : "right", 12)}${icon(open ? "folderOpen" : "folder", 16)}<span>${esc(g.name)}</span><small>${matches.length}</small></button>${eye(
+      html += `<div class="row folder" style="--depth:${depth}"><button type="button" class="rowLabel" data-action="group" data-id="${esc(g.path)}" aria-expanded="${open}">${icon(open ? "down" : "right", 12)}${icon(open ? "folderOpen" : "folder", 16)}<span>${esc(groupName(g.path))}</span><small>${matches.length}</small></button>${eye(
         g.path,
         g.all.some((r) => stage.shown(r)),
         true,
@@ -267,7 +277,7 @@ function renderTree() {
     for (const r of n.leaves.filter(match)) {
       const on = selected === r.id,
         show = stage.shown(r);
-      html += `<div class="row leaf ${on ? "selected" : ""} ${show ? "" : "muted"}" style="--depth:${depth}"><button data-action="layer" data-id="${esc(r.id)}" aria-pressed="${on}" class="rowLabel" title="${esc(r.name)}"><img src="${picture(r)}" alt=""><span>${esc(r.name)}</span>${notes.has(r.id) ? '<i class="unread"></i>' : pass.has(r.id) ? icon("check", 13) : ""}</button>${eye(r.id, show)}</div>`;
+      html += `<div class="row leaf ${on ? "selected" : ""} ${show ? "" : "muted"}" style="--depth:${depth}"><button data-action="layer" data-id="${esc(r.id)}" aria-pressed="${on}" class="rowLabel" title="${esc(displayName(r))} · ${esc(r.id)}"><img src="${picture(r)}" alt=""><span>${esc(displayName(r))}</span>${notes.has(r.id) ? '<i class="unread"></i>' : pass.has(r.id) ? icon("check", 13) : ""}</button>${eye(r.id, show)}</div>`;
     }
     return html;
   }
@@ -403,10 +413,10 @@ function renderStrip() {
   } else if (r) {
     html = `<div class="path">${icon("folder", 15)}${r.group
       .split("/")
-      .map((g) => esc(g))
+      .map((_, i, parts) => esc(groupName(parts.slice(0, i + 1).join("/"))))
       .join(
         icon("right", 11),
-      )}${icon("right", 11)}<b>${esc(r.name)}</b></div><div class="spacer"></div>${btn("solo", "solo", "solo", "small " + (stage.solo ? "chosen" : ""))}`;
+      )}${icon("right", 11)}<b>${esc(displayName(r))}</b></div><div class="spacer"></div>${btn("solo", "solo", "solo", "small " + (stage.solo ? "chosen" : ""))}`;
   } else if (info.canvas)
     html = `${icon("layers")}${t(current().state)}<div class="spacer"></div>${t(model.mode)}`;
   $("#strip").innerHTML = html;
@@ -418,6 +428,17 @@ const kv = (key, value) =>
   `<div class="kv"><span>${esc(key)}</span><b>${esc(value)}</b></div>`;
 const actionLink = (uri, ico, key) =>
   `<a class="button outline" href="${uri}" download>${icon(ico)}${esc(key)}</a>`;
+function layerName(id) {
+  if (!id) return t("whole");
+  const row = rows.find((r) => r.id === id);
+  return row ? displayName(row) : id;
+}
+function axisControl(row, axis) {
+  const value = stage.axisValue ?? axis.default;
+  return `<div class="axis"><div class="line"><label for="partAxis">${esc(adjustment(row))}</label><output for="partAxis">${Number(value).toFixed(2)}</output>${ib("resetAxis", "reset", "resetAxis")}</div>
+ <input id="partAxis" type="range" data-axis="${esc(axis.id)}" data-neutral="${axis.default}" min="${axis.min}" max="${axis.max}" value="${value}" step="0.01" aria-describedby="axisHint">
+ <small id="axisHint">${t("axisHint")}</small></div>`;
+}
 function inspector() {
   const r = selectedRow();
   if (!r)
@@ -447,17 +468,15 @@ function inspector() {
     const c = stage.caps;
     const axis = c.parameters.find((p) => p.id === geo?.parameter);
     performance = section(
-      t("native"),
-      `<select id="clip" aria-label="${t("motion")}">${opt("", "— " + t("motion") + " —", "")}${c.clips.map((o) => opt(o.id, o.name)).join("")}</select><div class="expr">${c.expressions.map((o) => `<button class="small outline" data-action="expression" data-id="${esc(o.id)}">${esc(o.name)}</button>`).join("")}</div>` +
-        kv("ArtMesh", c.meshes.length) +
-        kv("Physics", c.chains.length) +
-        (axis
-          ? `<label class="axis"><code>${esc(axis.id)}</code><input type="range" data-axis="${esc(axis.id)}" min="${axis.min}" max="${axis.max}" value="${axis.default}" step="any" aria-label="${esc(axis.id)}"></label>`
-          : ""),
+      t("performance"),
+      `<select id="clip" aria-label="${t("motion")}">${opt("", "— " + t("motion") + " —", "")}${c.clips.map((o) => opt(o.id, clipName(o.name))).join("")}</select><div class="expr">${c.expressions.map((o) => `<button class="small outline" data-action="expression" data-id="${esc(o.id)}">${esc(clipName(o.name))}</button>`).join("")}</div>` +
+        kv(t("renderMeshes"), c.meshes.length) +
+        kv(t("physicsGroups"), c.chains.length) +
+        (axis ? axisControl(r, axis) : ""),
     );
   }
   return (
-    `<div class="selectedPlate"><div class="thumb"><img src="${picture(r)}" alt=""></div><div><h2>${esc(r.name)}</h2><code>${esc(r.id)}</code></div></div>` +
+    `<div class="selectedPlate"><div class="thumb"><img src="${picture(r)}" alt=""></div><div><h2>${esc(displayName(r))}</h2><details class="sourceIds"><summary>${t("ids")}</summary><code>${esc(r.id)}</code>${geo?.parameter || r.parameter ? `<code>${esc(geo?.parameter || r.parameter)}</code>` : ""}</details></div></div>` +
     performance +
     section(t("material"), material) +
     section(
@@ -468,7 +487,7 @@ function inspector() {
     section(
       t("placement"),
       location +
-        `<div class="tagline">${r.tags.map((tg) => tag(tg)).join("")}</div>`,
+        `<div class="tagline">${r.tags.map((tg) => tag(tagName(tg))).join("")}</div>`,
     ) +
     `<div class="block operation"><div class="pair">${actionLink(picture(r).replace("/layer?", "/plate?"), "export", t("plate"))}${btn("replace", "swap", "replace", "outline")}</div><div class="pair">${btn("pass", "check", isChecked ? "pass" : "checkLayer", isChecked ? "checked" : "", isChecked ? "disabled" : "")}${btn("comment", "chat", "comment")}</div></div>`
   );
@@ -490,14 +509,19 @@ function reviewPanel() {
     (info.replay
       ? kv(
           t("replay"),
-          (info.replay.samples ?? "—") + " · " + info.replay.status,
+          (info.replay.samples ?? "—") +
+            " · " +
+            (technical.get(info.replay.status) ?? info.replay.status),
         )
       : "") +
     findings.map((s) => `<p class="warning">${esc(s)}</p>`).join("");
   const differences = Object.entries(info.losses || {})
     .flatMap(([type, entries]) =>
       entries.map((r) =>
-        kv(`${type} · ${r.feature}`, `${r.handling} × ${r.count}`),
+        kv(
+          `${technical.get(type) ?? type} · ${technical.get(r.feature) ?? r.feature}`,
+          `${technical.get(r.handling) ?? r.handling} × ${r.count}`,
+        ),
       ),
     )
     .join("");
@@ -506,7 +530,7 @@ function reviewPanel() {
     .reverse()
     .map(
       (c) =>
-        `<div class="thread ${c.done ? "done" : ""}"><div class="line"><b>${esc(c.author)}</b><small>${new Date(c.at).toLocaleDateString(lang)}</small></div><button class="link" data-action="jump" data-id="${esc(c.layer)}">${esc(rows.find((r) => r.id === c.layer)?.name || t("whole"))}</button><p>${esc(c.kind === "pass" ? t("pass") : c.body)}</p>${c.by ? `<small>${esc(c.by)} · ${t(c.done ? "resolved" : "open")}</small>` : ""}${c.kind === "comment" ? btn(c.done ? "reopen" : "resolve", c.done ? "reset" : "check", c.done ? "reopen" : "resolve", "small outline", `data-id="${c.id}"`) : ""}</div>`,
+        `<div class="thread ${c.done ? "done" : ""}"><div class="line"><b>${esc(c.author)}</b><small>${new Date(c.at).toLocaleDateString(lang)}</small></div><button class="link" data-action="jump" data-id="${esc(c.layer)}">${esc(layerName(c.layer))}</button><p>${esc(c.kind === "pass" ? t("pass") : c.body)}</p>${c.by ? `<small>${esc(c.by)} · ${t(c.done ? "resolved" : "open")}</small>` : ""}${c.kind === "comment" ? btn(c.done ? "reopen" : "resolve", c.done ? "reset" : "check", c.done ? "reopen" : "resolve", "small outline", `data-id="${c.id}"`) : ""}</div>`,
     )
     .join("");
   return (
@@ -516,7 +540,7 @@ function reviewPanel() {
       ? `<details class="block"><summary>${t("conversion")} · ${qa.export_losses}</summary>${differences}</details>`
       : "") +
     (info.preflight?.length
-      ? `<details class="block"><summary>${t("planNotes")} · ${info.preflight.length}</summary>${info.preflight.map((c) => `<p>${esc(c.layer || c.layers?.join(", "))} ${esc(c.reason)}</p>`).join("")}</details>`
+      ? `<details class="block"><summary>${t("planNotes")} · ${info.preflight.length}</summary>${info.preflight.map((c) => `<p>${esc(c.layer ? layerName(c.layer) : c.layers?.map(layerName).join(", "))} ${esc(c.reason)}</p>`).join("")}</details>`
       : "") +
     section(t("notes"), decisions || `<p class="hint">${t("noNotes")}</p>`)
   );
@@ -580,7 +604,7 @@ function diffPanel() {
               list
                 .map(
                   (r) =>
-                    `<button data-action="delta" data-id="${esc(r.id)}" class="diffRow"><img alt="" src="${picture(r, k === "removed" ? url(model.id, other) : base)}"><span>${esc(r.name)}</span>${icon("right", 13)}</button>`,
+                    `<button data-action="delta" data-id="${esc(r.id)}" class="diffRow"><img alt="" src="${picture(r, k === "removed" ? url(model.id, other) : base)}"><span>${esc(displayName(r))}</span>${icon("right", 13)}</button>`,
                 )
                 .join(""),
             )
@@ -748,7 +772,7 @@ function revisionDialog(kind, from) {
   let hint = "",
     more = "";
   if (kind === "material")
-    hint = `<p>${esc(selectedRow().name)} · ${esc(t(selectedRow().material))} → ${esc(t($("#material").value))}</p>`;
+    hint = `<p>${esc(displayName(selectedRow()))} · ${esc(t(selectedRow().material))} → ${esc(t($("#material").value))}</p>`;
   if (kind === "replace")
     hint = `<p>${t("replaceHint")}</p><b>${selectedRow().size.join(" × ")} px</b>${upload("replace", true)}`;
   if (kind === "restore")
@@ -817,9 +841,16 @@ function changeTab(k) {
   renderModes();
   renderPanel();
 }
-function resetPose() {
+function resetAxis() {
+  stage.axisValue = null;
   const axis = $("[data-axis]");
-  if (axis) axis.value = axis.defaultValue;
+  if (!axis) return;
+  axis.value = axis.dataset.neutral;
+  $(".axis output").textContent = Number(axis.value).toFixed(2);
+  stage.send("parameter", axis.dataset.axis, null);
+}
+function resetPose() {
+  resetAxis();
   stage.pose = { x: 0, y: 0, blink: 0, mouth: 0 };
   stage.follow = true;
   stage.manual = false;
@@ -935,7 +966,7 @@ async function click(button) {
   if (["build", "replace", "restore", "material", "upload"].includes(k))
     return revisionDialog(k, id);
   if (k === "comment") {
-    const html = `<label>${t("review")}<select name="layer">${opt("", t("whole"), selected)}${rows.map((r) => opt(r.id, r.name, selected)).join("")}</select></label>${authorField()}<label>${t("notes")}<textarea name="body" maxlength="2000" required rows="4" placeholder="${t("write")}"></textarea></label>`;
+    const html = `<label>${t("review")}<select name="layer">${opt("", t("whole"), selected)}${rows.map((r) => opt(r.id, displayName(r), selected)).join("")}</select></label>${authorField()}<label>${t("notes")}<textarea name="body" maxlength="2000" required rows="4" placeholder="${t("write")}"></textarea></label>`;
     return dialog(k, html, k, async (f) => {
       await review("comment", f);
       changeTab("review");
@@ -944,7 +975,7 @@ async function click(button) {
   if (k === "approve" || k === "pass")
     return dialog(
       k === "pass" ? "checkLayer" : k,
-      `<p>${esc(model.name)} / ${v(current().number)} ${k === "pass" ? "· " + esc(selectedRow().name) : "· " + esc(t(current().state))}</p>${authorField()}`,
+      `<p>${esc(model.name)} / ${v(current().number)} ${k === "pass" ? "· " + esc(displayName(selectedRow())) : "· " + esc(t(current().state))}</p>${authorField()}`,
       "check",
       (f) => review(k, { ...f, layer: k === "pass" ? selected : null }),
     );
@@ -954,6 +985,7 @@ async function click(button) {
     button.classList.toggle("chosen");
     return;
   }
+  if (k === "resetAxis") return resetAxis();
   if (k === "reset") return resetPose();
   if (k === "blink") {
     stage.setPose("blink", 1);
@@ -981,6 +1013,7 @@ async function click(button) {
     stage.send("tracking", null, false);
     if (stage.frame) {
       if (play) {
+        resetAxis();
         stage.send("reset");
         stage.send("tracking", null, false);
         stage.send(
@@ -1013,8 +1046,11 @@ document.addEventListener("input", ({ target: el }) => {
     $("#divider").style.left = el.value + "%";
     stage.draw();
   }
-  if (el.dataset.axis)
-    stage.send("parameter", el.dataset.axis, Number(el.value));
+  if (el.dataset.axis) {
+    stage.axisValue = Number(el.value);
+    $(".axis output").textContent = stage.axisValue.toFixed(2);
+    stage.send("parameter", el.dataset.axis, stage.axisValue);
+  }
   if (el.dataset.pose) {
     stage.setPose(el.dataset.pose, Number(el.value));
     $("#strip [data-action=follow]").classList.remove("chosen");

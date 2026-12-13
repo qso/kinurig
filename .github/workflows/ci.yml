@@ -11,7 +11,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --extra dev --python 3.13
-      - run: uv run --frozen --extra dev ruff format --check src tests
-      - run: uv run --frozen --extra dev ruff check src tests
+      - run: uv run --frozen --extra dev ruff format --check src tests scripts
+      - run: uv run --frozen --extra dev ruff check src tests scripts
       - run: uv run --frozen --extra dev pytest -q
       - run: uv build

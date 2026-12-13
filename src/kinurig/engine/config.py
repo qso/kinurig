@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import platform
 import shutil
 from pathlib import Path
 from typing import Literal
@@ -90,10 +91,33 @@ class PipelineConfig(BaseModel):
     qa: QAConfig = Field(default_factory=QAConfig)
 
 
+COMPILER_VERSION = "3.9.1"
+
+
+def compiler_platform() -> str:
+    arch = platform.machine().lower()
+    arch = {"aarch64": "arm64", "amd64": "x86_64"}.get(arch, arch)
+    return f"{platform.system().lower()}-{arch}"
+
+
+def compiler_directory() -> Path:
+    return project_root() / "tools" / "psd2live" / COMPILER_VERSION / compiler_platform()
+
+
+def managed_compiler() -> Path:
+    root = compiler_directory()
+    if platform.system() == "Darwin":
+        return root / "PSD2Live.app/Contents/MacOS/PSD2Live"
+    return root / "PSD2Live/bin/PSD2Live"
+
+
 def binary_path() -> Path:
     override = os.environ.get("KINURIG_PSD2LIVE")
     if override:
         return Path(override).expanduser().resolve()
+    installed = managed_compiler()
+    if installed.is_file():
+        return installed
     for name in ("psd2live", "PSD2Live"):
         if exe := shutil.which(name):
             return Path(exe).resolve()

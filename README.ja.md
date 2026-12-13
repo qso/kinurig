@@ -2,6 +2,12 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · 日本語
 
+[![パーツ分けとカーソル追従のプレビュー。クリックでデモを再生](https://p1.music.126.net/kinurig/kinurig-workflow-fc829038a307.gif)](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)
+
+**[▶ デモを再生 · 33 秒](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)** · 1080p60 · Halo
+
+映像は V8 で収録し、制作工程の一部を編集・早送りしています。現在の Studio は 8.2 の工程を使用します。デモのキャラクターと音楽はソースに同梱しません。
+
 KinuRig は **ワークフロー 8.2** をローカルの制作画面、JSON を返す CLI、[エージェント用の手順書](skills/live2d-workbench/SKILL.md)から利用できます。立ち絵、テキスト、位置合わせ済みレイヤーのいずれかを用意します。原画を確認した後で一括ビルドを実行するか、パーツ分けの段階で止めて絵師とモデラーが調整できます。
 
 ```text
@@ -28,13 +34,12 @@ docs/agent-install.md に従って、この端末に KinuRig 8.2 を標準の高
 | --- | --- |
 | 原画、レイヤー分解、表情差分 | `gemini-nano-banana-3`、Interactions API と `layer_decomposition` を使える `GEMINI_API_KEY`。利用権と残りの利用枠も確認してください。 |
 | 顔の細部（標準） | インストーラが専用環境に PyTorch を入れ、[Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) の重みを SHA-256 で検証します。 |
-| リギングと書き出し | [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1) を別途インストールします。`PATH` や macOS の標準アプリディレクトリにない場合は `KINURIG_PSD2LIVE` に実行ファイルを指定します。 |
+| リギングと書き出し | 既存の PSD2Live を再利用します。見つからない場合は公式の [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1)（約 200 MB）を自動で取得し、SHA-256 を検証して `KINURIG_HOME/tools` にインストールします。macOS と Linux の arm64・x86_64 に対応しています。 |
 | プレビューと検査 | [Live2D 公式サイト](https://www.live2d.com/en/sdk/download/web/)から `CubismSdkForWeb-5-r.4.zip` を入手し、そのまま指定してください。セットアップ時に検証し、ローカルでビューアを組み立てます。Chrome または Playwright の Chromium を使います。 |
 
-このディレクトリで、パスを置き換えて実行します。キーの入力は画面に表示されません。新しいシェルでは環境変数を再設定するか、シークレット管理ツールを使ってください。`.env.example` は変数名の一覧です。
+このディレクトリで、SDK のパスを置き換えて実行します。キーの入力は画面に表示されません。新しいシェルでは環境変数を再設定するか、シークレット管理ツールを使ってください。`.env.example` は変数名の一覧です。
 
 ```bash
-export KINURIG_PSD2LIVE="/absolute/path/to/psd2live"
 bash scripts/bootstrap.sh "/absolute/path/to/CubismSdkForWeb-5-r.4.zip"
 export GEMINI_API_KEY="$(.venv/bin/python -c 'import getpass; print(getpass.getpass("Gemini API key: "))')"
 uv run --frozen kinurig doctor --strict
@@ -47,7 +52,7 @@ uv run --frozen kinurig studio
 
 1. **原画を確認する。** 使用許可のある立ち絵を選び、上半身または全身を指定します。動きに沿った分割には `dancer` を選びます。ほかに `calm` と `lively` があります。指、髪先、ウエストの輪郭を明確にし、背景は別にします。テキスト入力の場合は有料で原画を生成し、確認を待ちます。
 2. **レイヤーを確認する。** 一括ビルドかパーツ分けを選びます。階層ツリーで検索、非表示、単独表示を使い、髪の下の首や襟を調べます。位置とサイズが一致する PNG への差し替え、材質の変更は新しい版として残ります。
-3. **バインドして動かす。** メッシュ画面で実際に出力された頂点と三角形を確認します。動作画面でポインターを円状に動かし、端で切り返します。髪の根元、衣装の重なり、肘、まばたきを確認します。
+3. **バインドして動かす。** メッシュ画面で実際に出力された頂点と三角形を確認します。動作画面でポインターを円状に動かし、端で切り返します。髪の根元、衣装の重なり、肘、まばたきを確認します。 パーツ名やパラメータ ID で検索できます。スライダーはプレビュー専用です。「レイヤーとパラメータの ID」を開くと元の ID が表示されます。
 4. **レビューして納品する。** スライダーで二つの版を比較し、各パーツに署名付きコメントを残せます。未解決の指摘がある版は承認できません。過去の版を復元すると履歴を保ったまま新しい版になります。変更後は再ビルドし、QA と変換レポートを確認してください。
 
 ## CLI とエージェント
@@ -80,7 +85,14 @@ uv run --frozen kinurig history MODEL_ID
 - `layers.zip` は分解したレイヤー、`sources.zip` は PSD、PNG、配置情報と `.psd2live`、`cubism.zip` は `.cmo3`、`.can3` と変換レポートを含みます。`vtube.zip` と `web.zip` は配信・再生用です。`manifest.json` と `qa/acting-review.json` で変換と再生の検査結果を確認できます。
 - `images` が不足する場合はサーバーを起動したシェルにキーを設定して再起動します。API が拒否した場合は利用権と残高も確認します。
 - `torch` や `weights` が不足する場合は再セットアップします。既存環境には `KINURIG_SR_PYTHON` と `KINURIG_SR_WEIGHTS` を指定できます。
+- 既存の実行ファイルは `KINURIG_PSD2LIVE` で指定できます。ダウンロードできない場合は、公式の [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1) から環境に合う DMG または tar.gz を取得し、実行前に `KINURIG_PSD2LIVE_ARCHIVE` に指定します。いずれも別プロセスで実行します。
 - `sdk`、`compiler`、`browser` が不足する場合は ZIP の版、実行権限、ブラウザを確認します。必要なら `uv run --frozen playwright install chromium` を実行します。
 - 処理が中断したら利用明細と履歴を確認してから `resume MODEL_ID` を使います。課金を伴う再開には再承認が必要です。`needs_review` の場合は該当箇所を確認して修正します。自動検査だけで作品の品質は保証できません。
+
+## 謝辞
+
+リギング、書き出し、Web 再生を支える [PSD2Live](https://github.com/tsunehimatoi/psd2live) に感謝します。細部の高解像度化には [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) と [PyTorch](https://pytorch.org/) を使用しています。
+
+輪郭処理、画像の位置合わせ、パーツ分けの設計にあたり、[Al2d](https://github.com/handsomepwy/Al2d)、[Mesh Avatar Studio](https://github.com/shinshin86/mesh-avatar-studio)、[See-through](https://github.com/shitagaki-lab/see-through) の公開成果を参考にしました。[サードパーティの詳細](THIRD_PARTY.md)もご覧ください。
 
 [設計](docs/architecture.md) · [貢献方法](CONTRIBUTING.md) · [サードパーティ](THIRD_PARTY.md) · [MIT](LICENSE)

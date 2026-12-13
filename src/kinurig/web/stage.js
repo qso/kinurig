@@ -145,6 +145,7 @@ export class Stage {
     this.comparisonId++;
   }
   stop() {
+    this.axisValue = null;
     native.replaceChildren();
     this.frame = null;
     this.caps = null;
@@ -184,6 +185,7 @@ export class Stage {
     this.draw();
   }
   async select(key) {
+    if (this.selected !== key) this.axisValue = null;
     const previous = this.geometry?.[this.selected]?.parameter;
     if (previous && this.selected !== key)
       this.send("parameter", previous, null);

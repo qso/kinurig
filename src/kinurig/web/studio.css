@@ -1172,7 +1172,29 @@ body.welcome #empty {
   margin-top: 24px;
   font-size: 11px;
 }
-@media (max-width: 1160px) {
+@media (min-width: 1025px) and (max-width: 1160px) {
+  :root {
+    --left: 224px;
+    --right: 276px;
+  }
+  #modes {
+    gap: 12px;
+  }
+  #strip {
+    padding: 7px 9px;
+    gap: 6px;
+  }
+  #strip .param {
+    gap: 4px;
+  }
+  #strip .param input {
+    width: 34px;
+  }
+  #strip select {
+    max-width: 148px;
+  }
+}
+@media (max-width: 1024px) {
   #right {
     position: fixed;
     inset: 0 0 0 auto;
@@ -1369,7 +1391,33 @@ body.welcome #empty {
 .axis input {
   width: 100%;
 }
-.axis code {
+.axis .line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.axis label {
+  font-weight: 600;
+}
+.axis output {
+  margin-left: auto;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.axis small,
+.sourceIds summary {
+  color: var(--grey);
+  font-size: 12px;
+}
+.sourceIds summary {
+  cursor: pointer;
+}
+.sourceIds summary:hover {
+  color: var(--accent);
+}
+.sourceIds code {
+  display: block;
+  margin-top: 5px;
   font-size: 11px;
   overflow-wrap: anywhere;
 }

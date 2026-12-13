@@ -89,6 +89,10 @@ def manifest_rows(root):
     rows = [row.model_dump(exclude_none=True) for row in layers]
     materials = read_materials(rows, folder)
     groups = {g.path: g for g in doc.groups}
+    surface = folder / "motion-surfaces.json"
+    labels = read(surface).get("labels", {}) if surface.is_file() else {}
+    state = read(root / "job.json") if (root / "job.json").is_file() else {}
+    controls = {c["layer"]: c for c in state.get("part_controls", []) if c.get("layer")}
     result = []
     for index, (layer, r) in enumerate(zip(layers, rows, strict=True)):
         key = layer.id
@@ -116,7 +120,20 @@ def manifest_rows(root):
             ink=ink,
         )
         digest = hashlib.sha256(json.dumps(props, sort_keys=True).encode()).hexdigest()
-        result.append(dict(**props, digest=digest, explicit=key in materials, order=index))
+        # Display metadata must never affect revision identity or binding keys.
+        control = controls.get(key, {})
+        label = labels.get(key) or control.get("label")
+        result.append(
+            dict(
+                **props,
+                digest=digest,
+                explicit=key in materials,
+                order=index,
+                art_label=label if isinstance(label, str) else None,
+                control_profile=control.get("profile"),
+                parameter=control.get("parameter"),
+            )
+        )
     return doc.canvas.model_dump(), result
 
 

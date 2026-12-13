@@ -9,7 +9,7 @@ language|Language|语言|言語
 export|Export|导出|書き出し
 layers|Layers|图层|レイヤー
 parts|Parts|部件|パーツ
-search|Find a layer|搜索部件或图层|パーツを検索
+search|Find a layer or ID|搜索部件或参数 ID|パーツ・ID を検索
 collapse|Fold or expand all|全部折叠或展开|すべて開閉
 visible|Show or hide|显示或隐藏|表示切替
 showAll|Show all|全部显示|すべて表示
@@ -40,7 +40,7 @@ edges|Boundary|边界点|境界点
 inner|Interior|内部点|内部点
 triangles|Triangles|三角面|三角形
 geometry|Mesh topology|网格结构|トポロジー
-measured|Compiled mesh|编译实测网格|出力メッシュ
+measured|Compiled mesh|来自绑定结果|出力メッシュ
 plan|Planning sketch|规划预览|分割案
 sourceMesh|Only matched meshes from a compiled revision are shown.|仅显示绑定后与原图层明确对应的实测网格。|バインド後に元レイヤーと一致したメッシュのみ表示します。
 material|Motion material|运动材质|動きの材質
@@ -101,8 +101,8 @@ openNotes|Open notes|待处理|未解決
 coverage|Checked|已核对|確認済み
 checks|Build checks|自动检查|自動検査
 conversion|Export differences|格式转换差异|出力時の差異
-match|Foreground match|前景还原率|前景一致率
-replay|Replay frames|原生回放帧数|再生フレーム数
+match|Still foreground match|静态前景还原率|静止時の前景一致率
+replay|Motion samples|动作采样点|動作のサンプル数
 planNotes|Cut suggestions|拆分建议|分割の提案
 close|Close|关闭|閉じる
 cancel|Cancel|取消|キャンセル
@@ -149,7 +149,13 @@ noResults|No matching layers|没有找到图层|一致するレイヤーがあ�
 noSource|Split a drawing to inspect its layers.|完成拆图后可逐层检查。|分割後にレイヤーを確認できます。
 noMotion|Bind the source to test its motion.|绑定后可测试实际运动。|バインド後に動きを確認できます。
 noCompare|Save a second revision to compare changes.|保存第二版后可对照差异。|次の版を保存すると比較できます。
-native|Native playback|原生回放|ネイティブ再生
+native|Live preview|实时预览|リアルタイム表示
+performance|Motions and expressions|动作与表情|モーションと表情
+renderMeshes|Art meshes|绘制网格|アートメッシュ
+physicsGroups|Physics groups|物理组|物理演算グループ
+axisHint|Preview only. The rig stays unchanged.|仅用于试动，不会改写绑定。|プレビュー専用です。リグは変更されません。
+resetAxis|Reset this control|复位当前参数|このパラメータをリセット
+ids|Layer and parameter IDs|图层与参数 ID|レイヤーとパラメータの ID
 follow|Follow cursor|跟随鼠标|カーソル追従
 play|Play|播放|再生
 pause|Pause|暂停|一時停止

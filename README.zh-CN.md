@@ -2,6 +2,12 @@
 
 [English](README.md) · 简体中文 · [日本語](README.ja.md)
 
+[![从原画拆图到鼠标跟随，点击播放 KinuRig 完整演示](https://p1.music.126.net/kinurig/kinurig-workflow-fc829038a307.gif)](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)
+
+**[▶ 播放完整演示 · 33 秒](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)** · 1080p60 · Halo
+
+这段演示录自 V8，部分制作过程经过剪辑和加速。当前工作台使用 8.2 流程。演示角色和配乐不随源码分发。
+
 KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 [Agent 技能](skills/live2d-workbench/SKILL.md)。可以从一张立绘、一句话或已经配准的分层开始。确认原画后，可以一键拆图、绑定、导出和检查，也可以停在分层阶段，交给画师修正，再由绑定师和审阅人继续。
 
 ```text
@@ -28,13 +34,12 @@ KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 
 | --- | --- |
 | 原画、分层、表情差分 | 准备一个能访问 `gemini-nano-banana-3`、Interactions API 和 `layer_decomposition` 的 `GEMINI_API_KEY`。账号还需要相应权限和额度。 |
 | 面部细节（默认） | 安装脚本在隔离环境安装 PyTorch，下载并校验 [Real-ESRGAN animevideov3](https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.5.0) 权重。 |
-| 绑定与导出 | 单独安装 [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1)。若程序不在 `PATH` 或 macOS 标准应用目录，把 `KINURIG_PSD2LIVE` 指向可执行文件。 |
+| 绑定与导出 | 安装脚本会复用已有的 PSD2Live。找不到时，自动下载官方 [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1)（约 200 MB），校验 SHA-256 后装到 `KINURIG_HOME/tools`。支持 macOS 和 Linux 的 arm64、x86_64 架构。 |
 | 原生预览与验收 | 在 [Live2D 官网](https://www.live2d.com/en/sdk/download/web/) 获取原版 `CubismSdkForWeb-5-r.4.zip`，保持压缩包原样。脚本校验后在本机构建运行环境。浏览器用 Chrome 或 Playwright Chromium。 |
 
-进入本目录，替换前两行路径。若编译器可以自动找到，第一行可以省略。第三行会隐藏密钥输入。新终端需要重新导出环境变量，也可以用自己的密钥管理器注入。程序不会读取 `.env.example` 或相邻工程的配置。
+进入本目录，替换第一行的 SDK 路径。第二行会隐藏密钥输入。新终端需要重新导出环境变量，也可以用自己的密钥管理器注入。程序不会读取 `.env.example` 或相邻工程的配置。
 
 ```bash
-export KINURIG_PSD2LIVE="/绝对路径/psd2live"
 bash scripts/bootstrap.sh "/绝对路径/CubismSdkForWeb-5-r.4.zip"
 export GEMINI_API_KEY="$(.venv/bin/python -c 'import getpass; print(getpass.getpass("Gemini API key: "))')"
 uv run --frozen kinurig doctor --strict
@@ -47,7 +52,7 @@ uv run --frozen kinurig studio
 
 1. **选择输入。** 新建模型，选半身或全身和运动档位。建议用 `dancer` 走完整的运动拆面流程，另有 `lively`、`calm`。使用有权处理的原图，尽量让手指、发梢和腰线清晰，场景单独放置。用提示词起稿会先生成原画，等待你确认。
 2. **确认原画。** 直接开始完整构建，或先拆图。先拆图时，在部件树里搜索、隐藏、单独显示部件，观察头发移开后露出的脖子、肩部和衣领。可以替换同尺寸、同配准的 PNG，或修改材质，每次都会产生新版本。
-3. **绑定与试动。** 选中分层版本做绑定，在网格页看编译后的边界点、内点和三角面。在动态页用鼠标慢慢绕圈，左右急停、上下反转，重点检查发根是否漂移、衣料是否穿帮、肘关节和闭眼是否连贯。
+3. **绑定与试动。** 选中分层版本做绑定，在网格页看编译后的边界点、内点和三角面。在动态页用鼠标慢慢绕圈，左右急停、上下反转，重点检查发根是否漂移、衣料是否穿帮、肘关节和闭眼是否连贯。 可按部件名或参数 ID 搜索。试动滑杆只改变当前预览，展开「图层与参数 ID」可查看原名。
 4. **协作审阅。** 用对比滑杆查看两版原始分层的差别。按部件署名批注，解决后再签核。重新打开问题会撤销该版签核。从旧版恢复会产生新版本，保留现有记录。改过源图或材质后要重新绑定。
 5. **确认交付。** 查看动作检查和格式转换报告。`ready` 表示自动检查通过，实际交付还要由人判断。尤其要在目标软件里检查 `.cmo3` 和 `.moc3` 的近似或丢失项。
 
@@ -90,8 +95,15 @@ uv run --frozen kinurig history MODEL_ID
 
 - 缺 `images` 时，在启动服务的终端配置密钥并重启。服务拒绝请求时，另查模型权限、额度和请求状态。
 - 缺 `torch` 或 `weights` 时，重跑安装脚本。已有环境可用 `KINURIG_SR_PYTHON` 和 `KINURIG_SR_WEIGHTS` 指向独立解释器和指定权重。
+- 已有程序可用 `KINURIG_PSD2LIVE` 指定可执行文件。无法直接下载时，在安装前用 `KINURIG_PSD2LIVE_ARCHIVE` 指定与平台匹配的官方 [PSD2Live 3.9.1](https://github.com/tsunehimatoi/psd2live/releases/tag/v3.9.1) 原始 DMG 或 tar.gz。两种方式都通过独立进程运行。
 - 缺 `sdk`、`compiler` 或 `browser` 时，检查压缩包版本、可执行权限，必要时执行 `uv run --frozen playwright install chromium`。
 - 工作中断时，先查 `history` 和服务方账单，再用 `resume MODEL_ID`。要继续付费操作需重新授权，避免请求未确认时重复扣费。
 - `needs_review` 代表有待检查项。定位对应动作或图层，返修并重建。自动分析无法保证每幅画都达到同样的商业制作质量。
+
+## 致谢
+
+特别感谢 [PSD2Live](https://github.com/tsunehimatoi/psd2live) 提供绑定、导出和网页播放能力。[Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) 和 [PyTorch](https://pytorch.org/) 用于增强局部细节。
+
+感谢 [Al2d](https://github.com/handsomepwy/Al2d)、[Mesh Avatar Studio](https://github.com/shinshin86/mesh-avatar-studio) 和 [See-through](https://github.com/shitagaki-lab/see-through) 公开拆图与图像处理的探索，帮助我们设计了边缘清理、图层配准和分层检查流程。详见[第三方说明](THIRD_PARTY.md)。
 
 [架构](docs/architecture.md) · [参与贡献](CONTRIBUTING.md) · [第三方许可](THIRD_PARTY.md) · [MIT](LICENSE)

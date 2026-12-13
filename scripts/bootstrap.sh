@@ -18,6 +18,7 @@ for cmd in uv node curl ffmpeg; do
     if ! command -v "$cmd" >/dev/null; then echo "Missing $cmd" >&2; exit 1; fi
 done
 uv sync --frozen --python 3.13
+.venv/bin/python scripts/install_psd2live.py
 if [[ -n "$sdk" ]]; then
     uv run --frozen kinurig setup --sdk-zip "$sdk"
 else
