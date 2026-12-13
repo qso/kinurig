@@ -987,7 +987,10 @@ document.addEventListener("click", (event) => {
 document.addEventListener("input", ({ target: el }) => {
   if (el.id === "filter") {
     query = el.value;
+    if (!query.trim()) revealParents();
     renderTree();
+    if (!query.trim())
+      $("#tree .selected")?.scrollIntoView({ block: "nearest" });
   }
   if (el.id === "wipe") {
     stage.wipe = el.value / 100;
