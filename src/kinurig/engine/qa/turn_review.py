@@ -74,7 +74,7 @@ def _neck(sweep):
     }
 
 
-def _temple_gap(frame, rest, location=None):
+def _temple_gap(frame, rest, location=None, *, pixels=None):
     """Transparent space between the turned cheek and remaining foreground hair.
 
     Follow each scanline's cheek edge, not the original frontal face rectangle.
@@ -121,7 +121,36 @@ def _temple_gap(frame, rest, location=None):
         if direction < 0:
             xx = posed.shape[1] - 1 - xx
         location["gap_xyxy"] = [int(xx.min()), int(yy.min()), int(xx.max() + 1), int(yy.max() + 1)]
+        if pixels is not None:
+            pixels.append(np.column_stack((xx, yy)) + 0.5)
     return int(components[largest, cv2.CC_STAT_AREA])
+
+
+def _backing_at_peak(plate, vertices, triangles, points):
+    """Intersect the actual component with native triangles at this instant.
+
+    Test pixel centres, excluding degenerate triangles. A vertex hull would
+    count the open space between forks as painted backing. Inside only
+    establishes geometric support, not opacity or draw order.
+    """
+    mesh = np.asarray(vertices, dtype=float).reshape(-1, 2)
+    faces = np.asarray(triangles, dtype=int).reshape(-1, 3)
+    inside = np.zeros(len(points), dtype=bool)
+    low, high = points.min(0), points.max(0)
+    for tri in mesh[faces]:
+        if (tri.min(0) > high).any() or (tri.max(0) < low).any():
+            continue
+        edges = np.roll(tri, -1, axis=0) - tri
+        if abs(edges[0, 0] * edges[1, 1] - edges[0, 1] * edges[1, 0]) < 1e-8:
+            continue
+        offset = points[:, None, :] - tri
+        sides = offset[:, :, 0] * edges[:, 1] - offset[:, :, 1] * edges[:, 0]
+        inside |= (sides >= 0).all(1) | (sides <= 0).all(1)
+    return {
+        "plate": plate,
+        "inside_mesh_px": int(inside.sum()),
+        "outside_mesh_px": int((~inside).sum()),
+    }
 
 
 def _plate_stats(frame, core, rest):
@@ -297,6 +326,7 @@ def capture_temples(browser, folder, *, yaw=45, pitch=30, captures=None, plate=N
             Path(__file__).with_name("turn_capture.js").read_text(),
             {
                 "transitions": True,
+                "inspectPlate": observe is None and bool(plate),
                 "yaw": yaw,
                 "pitch": pitch,
                 "color": captures is not None or observe is not None,
@@ -309,6 +339,8 @@ def capture_temples(browser, folder, *, yaw=45, pitch=30, captures=None, plate=N
         return report
     poses = report.pop("frames")
     samples = []
+    peak_points = None
+    peak_area = 0
     turn = 0
     for i, pose in enumerate(poses):
         if any(abs(pose["actual"][k] - pose[k]) > 0.1 for k in ("x", "y")):
@@ -322,13 +354,20 @@ def capture_temples(browser, folder, *, yaw=45, pitch=30, captures=None, plate=N
         if pose["at"] == 1:
             turn += 1
         sample = {"actual": pose["actual"], "frame": pose["at"], "turn": turn}
-        sample["temple_gap_px"] = _temple_gap(frame, rest, sample)
+        pixels = [] if report.get("triangles") and pose.get("plate") else None
+        sample["temple_gap_px"] = _temple_gap(frame, rest, sample, pixels=pixels)
+        if pixels and sample["temple_gap_px"] > peak_area:
+            peak_area = sample["temple_gap_px"]
+            peak_points = pose["plate"], pixels[0]
         samples.append(sample)
         if observe is not None:
             observe(pose, frame["all"])
         if captures is not None:
             captures.append(pose["all"])
     worst = max(samples, key=lambda v: v["temple_gap_px"])
+    if peak_points is not None:
+        vertices, points = peak_points
+        worst["backing"] = _backing_at_peak(plate, vertices, report["triangles"], points)
     return {
         "status": "measured",
         "fps": 60,
@@ -407,7 +446,9 @@ def photograph(folder, output, landmarks=None, *, support=None):
             # revisions. Only a registered backing may trigger the automatic gate.
             captures = []
             if report["rear_count"]:
-                report["temple_transitions"] = capture_temples(browser, folder, captures=captures)
+                report["temple_transitions"] = capture_temples(
+                    browser, folder, captures=captures, plate=(support or {}).get("plate")
+                )
         finally:
             browser.close()
     frames = report.pop("frames")

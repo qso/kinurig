@@ -57,3 +57,12 @@ The fitter renders the original rig in a disposable project. At each pitch it me
 The fitter replays the same 78 samples on both exports. It requires a smaller peak, at least a 50% reduction in the sum of the largest connected gap per sample, no newly affected samples, and at most two pixels of outward movement on any measured row. If only the outline fails, the fitter can retry once from the untouched source with less room. Failed candidates are discarded.
 
 Inspect `rig_features.material_motion.follow_through.temples` for the decision, including `verification` and `contact` when measured. These numbers describe the fitting trial. **Use the final packaged replay to judge the delivery.** Later changes to head movement and physics can expose different pixels. A successful change can still leave a visible gap and trigger review. A short backing does not provide evidence about the motion of long hair.
+
+## Where the background shows through
+
+From engine 0.2.2, look for `temple_transitions.peak.backing` in a fresh inspection or in each model of a paired report. The inspector projects the registered rear mesh at the worst recorded turn and checks the centre of every pixel of the largest connected gap against the actual triangles. The two counts add up to that sample's gap area.
+
+- **`inside_mesh_px`** means a triangle reaches that position but the rendered portrait is transparent. Inspect the backing texture, alpha, masks and opacity at this pose. A larger mesh alone may still carry transparent pixels.
+- **`outside_mesh_px`** means the registered plate cannot support that pixel at this instant. Check the range of the moving foreground, the backing edge and whether this opening is intentional before changing the cut.
+
+A missing peak or an unidentified plate leaves the diagnosis absent. Both types of gap can coexist. The counts locate a symptom and do not establish a unique cause. This inspection does not change the rig or any approval threshold.

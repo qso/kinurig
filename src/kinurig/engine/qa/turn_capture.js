@@ -23,7 +23,7 @@ request => {
   const canvas = document.querySelector("canvas");
   const mask = request?.transitions && document.createElement("canvas");
   const backing = request?.plate ? ids.indexOf(request.plate) : -1;
-  if (request?.plate && backing < 0) return {status:"not_applicable"};
+  if (request?.plate && backing < 0 && !request.inspectPlate) return {status:"not_applicable"};
   function layer(mode, indices) {
     if (!indices.length && mode !== "all") return null;
     drawSelection({mode, indices, wire:false});
@@ -78,7 +78,9 @@ request => {
         last=at;
       }
     }
-    return {status:"measured", frames};
+    const triangles = request.inspectPlate && backing>=0
+      ? Array.from(m.getDrawableVertexIndices(backing)) : null;
+    return {status:"measured", frames, triangles};
   }
   if(request?.poses){
     for(const [x,y] of request.poses) record(x,y);

@@ -208,7 +208,12 @@ def _take(browser, roots, labels, output):
         )
         captures.append([])
         info["temple_transitions"] = capture_temples(
-            browser, root / "qa/native-view", yaw=x, pitch=y, captures=captures[-1]
+            browser,
+            root / "qa/native-view",
+            yaw=x,
+            pitch=y,
+            captures=captures[-1],
+            plate=(follow.get("temples") or {}).get("plate"),
         )
         current = _identity(root)
         if any(info[k] != v for k, v in current.items()):
