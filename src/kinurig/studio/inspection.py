@@ -28,6 +28,9 @@ ARTIFACTS = {
     "acting": "qa/acting-review.json",
     "turn-sheet": "qa/native-turn-review.png",
     "turn-check": "qa/native-turn-review.json",
+    "edit-index": "qa/edit-map.csv",
+    "edit-map": "qa/edit-map.json",
+    "edge-matte": SOURCE + "/edge-matte.json",
     "strand-check": "qa/strand-projection.json",
     "detail": SOURCE + "/portrait-detail.json",
     "poses": "qa/poses.png",
@@ -183,6 +186,20 @@ def inspect(model, rid):
         result["native_portrait"] = read(detail).get("reason") == "native_requested"
     if (root / SOURCE / MANIFEST).is_file():
         result["canvas"], result["layers"] = manifest_rows(root)
+        # Display-only evidence must stay outside the artwork digest. Never
+        # carry an index from an older drawing into a new source revision.
+        index = root / "qa/edit-map.json"
+        if state.get("qa", {}).get("edit_map", {}).get("matched") and index.is_file():
+            controls = {}
+            for row in read(index).get("items", []):
+                if row.get("topology"):
+                    controls[row["layer"]] = {
+                        k: row.get(k)
+                        for k in ("mesh", "axes", "inherited", "physics", "delivered_density")
+                    }
+            for layer in result["layers"]:
+                if layer["id"] in controls:
+                    layer["binding"] = controls[layer["id"]]
     elif result["preview"]:
         with Image.open(root / "preview.png") as im:
             result["canvas"] = dict(width=im.width, height=im.height)

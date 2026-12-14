@@ -242,6 +242,7 @@ def submit(
                     "source-paint",
                     "eye-paint",
                     "portrait-detail",
+                    "edge-matte",
                     "face-finish",
                     "rear-curtain-fidelity",
                 ):

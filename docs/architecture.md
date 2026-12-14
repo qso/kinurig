@@ -1,6 +1,6 @@
 # Architecture
 
-KinuRig has one production path. The web interface and agent use the same revision operations as the CLI. Package versions track application changes. Workflow **8.3.1** identifies the production recipes and quality requirements.
+KinuRig has one production path. The web interface and agent use the same revision operations as the CLI. Package versions track application changes. Workflow **8.4** identifies the production recipes and quality requirements.
 
 ```text
       web/ → studio/server.py       CLI / agent → cli.py

@@ -136,7 +136,7 @@ configured|Detected|已检测到|検出済み
 missing|Not configured|未配置|未設定
 local|Local workspace|本地工作区|ローカル環境
 setupHelp|Set environment variables on your computer, then restart Studio. Keys stay on the server. See the README for setup.|请在电脑上设置环境变量并重启工作台。密钥仅由服务端读取，详见 README。|環境変数を設定後、再起動してください。キーはサーバー側のみで使用します。手順は README にあります。
-requirements|Production requirements for workflow 8.3.1. Missing tools stop the corresponding stage.|8.3.1 制作依赖。缺少必要的模型或工具会阻止相关步骤。|8.3.1 の必須環境です。不足がある工程は実行できません。
+requirements|Production requirements for workflow 8.4. Missing tools stop the corresponding stage.|8.4 制作依赖。缺少必要的模型或工具会阻止相关步骤。|8.4 の必須環境です。不足がある工程は実行できません。
 ffmpeg|FFmpeg · libx264|FFmpeg · libx264|FFmpeg · libx264
 weights|Real-ESRGAN weights|Real-ESRGAN 权重|Real-ESRGAN の重み
 torch|PyTorch + NumPy|PyTorch 与 NumPy|PyTorch と NumPy
@@ -202,6 +202,18 @@ download9|Preflight · JSON|拆面规划 · JSON|事前検査 · JSON
 download10|Eye QA · PNG|眼部检查 · PNG|目の検査 · PNG
 download11|Head QA · PNG|头部检查 · PNG|頭部検査 · PNG
 download12|Pitch · PNG|俯仰 · PNG|上下 · PNG
+bindingPath|Find rig parameters|查找绑定参数|リグのパラメータを確認
+meshId|ArtMesh ID|网格 ID|アートメッシュ ID
+directAxes|Direct parameters|自身参数|直接のパラメータ
+fromParent|Inherited parameters|父级参数|親のパラメータ
+fromPhysics|Physics outputs|物理输出|物理演算の出力
+packedDensity|Atlas texels per drawing pixel|贴图采样密度|アトラスの画素密度
+editIndex|Layer and control index · CSV|分层与参数索引 · CSV|レイヤーとパラメータの対応表 · CSV
+editMap|Mesh and texture inspection · JSON|网格与贴图检查 · JSON|メッシュとテクスチャの確認 · JSON
+matteProof|Silhouette cleanup · JSON|透明边清理记录 · JSON|輪郭の補正記録 · JSON
+releaseStep|Quick turn · largest tip step|快转后发梢最大单帧位移|速い振り向き後の毛先の最大移動量
+releaseSpan|Quick turn · swing range|快转后发梢回摆范围|速い振り向き後の毛先の振れ幅
+releaseHint|Each 0.25 s turn starts at rest. The step uses the larger side. Range uses the mirrored average. Both use face width.|每侧从静止开始，0.25 秒转到目标。单帧位移取较大的一侧，回摆范围取左右镜像平均，两项都按正面脸宽计算。|左右別々に静止状態から 0.25 秒で回転。移動量は左右の最大値、振れ幅は左右を反転して平均した値です。単位は正面の顔幅です。
 turnReview|Head turns|转头检查|顔の向きの確認
 faceProjection|Face projection|五官透视|顔の遠近感
 measuredTurn|Measured|已测量|計測済み

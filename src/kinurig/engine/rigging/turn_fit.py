@@ -129,6 +129,38 @@ def _width(fraction):
     return {"type": "scale", "factors": [1 + float(fraction), 1], "pivot": [0.5, 0.5]}
 
 
+def _bounded_travel(space, responses, goals):
+    """Fit common translation inside all local cages before trying a weaker pose.
+
+    A small nose or lip carrier can run out of space before the eye corners.
+    Preserve the relative feature positions by taking the same fraction of
+    the common displacement on every feature, for every pitch at that yaw.
+    """
+    shift = (goals[space.eyes[0]] + goals[space.eyes[1]]) / 2
+    shift[:, 2] = 0
+    active = space.x != 0
+    lower = np.zeros(len(shift))
+    upper = np.ones(len(shift))
+    for name, goal in goals.items():
+        jac = responses[name][active]
+        rhs = np.stack([goal[active] - shift[active], shift[active]], axis=-1)
+        solution = np.linalg.solve(jac, rhs)
+        base, step = solution[:, :2, 0], solution[:, :2, 1]
+        move = abs(step) > 1e-9
+        a = (-0.446 - base) / np.where(move, step, 1)
+        b = (0.446 - base) / np.where(move, step, 1)
+        lo = np.where(move, np.minimum(a, b), 0)
+        hi = np.where(move, np.maximum(a, b), np.where(abs(base) > 0.446, -1, 1))
+        np.minimum.at(upper, space.level[active], hi.min(axis=1))
+        np.maximum.at(lower, space.level[active], lo.max(axis=1))
+    if not np.isfinite(upper).all() or (upper < lower).any():
+        return None
+    factor = upper[space.level]
+    for target in goals.values():
+        target -= shift * (1 - factor[:, None])
+    return round(float(factor.min()), 5)
+
+
 def _edits(mounts, keys, responses, goals=None, operation=None):
     moves = []
     for name, warp in mounts.items():
@@ -245,12 +277,15 @@ def _validate(before, after, ids, nkeys):
     turned = abs(result.x) >= 30
     old_ratio = float(np.mean(base.far[samples] / base.near[samples]))
     ratio = float(np.mean(result.far[samples] / result.near[samples]))
+    clearance = result.cheek_room()[turned]
+    minimum = np.minimum(0.07, base.cheek_room()[turned] - 0.003)
     valid = {
         "frontal_preserved": drift <= 0.12,
         "no_new_folds": not new_folds,
         "perspective_improved": ratio <= old_ratio - 0.01 and ratio >= 0.38,
         "orbits_separated": result.gap.min() > 0.55 and result.gap.max() <= 1.08,
         "eyes_readable": result.far[turned].min() > 0.32 and result.near.max() < 1.32,
+        "cheek_clearance": np.all(clearance >= minimum),
         "bridge_ahead_of_lips": (result.nose[turned] > result.mouth[turned]).all(),
         "midline": (
             result.nose[turned].max() < 0.295
@@ -268,6 +303,7 @@ def _validate(before, after, ids, nkeys):
     return {
         "checks": {k: bool(v) for k, v in valid.items()},
         "neutral_delta_px": round(drift, 5),
+        "minimum_cheek_room_eye_units": round(float(clearance.min()), 5),
         "new_folds": new_folds,
         "grid_poses": nkeys,
         "extra_poses": len(before["poses"]) - nkeys,
@@ -363,6 +399,9 @@ async def fit_turn(cfg, folder, info, profile, manifest, stage):
             for gain in [1.0, 0.65] if profile == "dancer" else [0.7, 0.45]:
                 stage("复核俯仰叠加侧转、眨眼、开口与中间角度")
                 goals = correction(space, brows, gain)
+                fraction = _bounded_travel(space, responses, goals)
+                if fraction is None:
+                    continue
                 edits = _edits(mounts, keys, responses, goals)
                 if not edits:
                     return
@@ -370,7 +409,7 @@ async def fit_turn(cfg, folder, info, profile, manifest, stage):
                 moc = await _export(cfg, project, candidate, edits)
                 adjusted = await asyncio.to_thread(capture, moc, targets, poses=poses)
                 record = _validate(baseline, adjusted, ids, len(keys))
-                report["trials"].append(dict(record, gain=gain))
+                report["trials"].append(dict(record, gain=gain, minimum_travel_fraction=fraction))
                 if not all(record["checks"].values()):
                     continue
                 verified = await _verify_web(

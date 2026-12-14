@@ -414,6 +414,16 @@ async def tune_generated(session, layers, meshes, plan, flow, profile, params, e
     if profile == "calm":
         return report
     pitch, sway = _material_inputs(params)
+    from .scalp import attachment, soften_inherited
+
+    # These settings must be authored before the skeleton freezes the
+    # inherited chains. Short styles keep their self-contained response.
+    rear = {
+        r["id"]: (None, r["rect"], flow[r["id"]]["role"])
+        for r in layers
+        if r.get("id") in flow and r.get("visible", True)
+    }
+    shared = profile == "dancer" and attachment(layers, rear)["status"] == "anchored"
     for row in entries:
         if not row.get("effective_enabled"):
             continue
@@ -423,6 +433,9 @@ async def tune_generated(session, layers, meshes, plan, flow, profile, params, e
                 if not slot.startswith("chain:Back:") or not any(
                     ":" + key + ":" in slot for key in flow
                 ):
+                    continue
+                if shared and not slot.endswith(":Y") and soften_inherited(chain):
+                    report.setdefault("rear_flex_slots", []).append(slot)
                     continue
                 # Keep the fitted scalp warp, remove the extra vertical kick on
                 # the unsided plate. All long locks share the same pitch chain.

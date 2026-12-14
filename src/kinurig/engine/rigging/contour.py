@@ -194,6 +194,17 @@ def _detail_settings(row, material, region):
     elif material == "fringe" and {"hair", "front"} <= tags and not row.get("variant"):
         density, margin, wrap, fill = 6.5, 0.09, 0.23, 32
         role = "fringe"
+    elif (
+        not region
+        and not row.get("variant")
+        and (
+            (material == "fabric" and "ribbon" in tags) or (material == "rigid" and "rigid" in tags)
+        )
+    ):
+        # Loose cloth without a registered three-section guide and rigid
+        # trim drawn as a garment can otherwise inherit a pixel trace.
+        density, margin, wrap, fill = 6.5, 0.09, 0.23, 32
+        role = "trim" if material == "rigid" else "drape"
     else:
         return
     return role, {
@@ -205,7 +216,7 @@ def _detail_settings(row, material, region):
     }
 
 
-async def _compact_detail(session, key, mesh, row, role, settings, folder):
+async def _compact_detail(session, key, mesh, row, role, settings, folder, *, inferred=False):
     """Try a single adaptive contour while the outline is still in canvas space.
 
     Compare rasterized support at source resolution. The previous drawing can
@@ -217,6 +228,12 @@ async def _compact_detail(session, key, mesh, row, role, settings, folder):
     if before < (46 if role == "fringe" else 20):
         return
     r = row["rect"]
+    adaptive = inferred or role in {"trim", "drape"}
+    if adaptive:
+        points = initial[0][initial[2]]
+        step = np.linalg.norm(points[:, 0] - points[:, 1], axis=1)
+        if before < 80 or (before < 160 and np.median(step) >= 3):
+            return
     origin = np.array([r["left"], r["top"]])
     with Image.open(folder / row["image"]["path"]) as image:
         alpha = np.asarray(image.convert("RGBA").getchannel("A"))
@@ -236,21 +253,42 @@ async def _compact_detail(session, key, mesh, row, role, settings, folder):
         missing_before=int(old.sum()),
         missing_after=int(old.sum()),
     )
-    await apply(
-        session,
-        [dict(operation="layer_mesh_update", request=dict(layer_id=key, changes=settings))],
-        "按材质简化饰件和细节轮廓",
-    )
-    proposed = await topology(session, mesh)
-    after = len(np.unique(proposed[2]))
-    new = missing(proposed)
-    if (
-        after < before
-        and not (new & ~old).any()
-        and len(np.unique(proposed[1])) == len(proposed[0])
-    ):
-        result.update(removed=before - after, missing_after=int(new.sum()))
-        return result
+    choices = [settings]
+    if adaptive:
+        span = max(r["width"], r["height"])
+        result.update(inferred=inferred, edge_median_px=round(float(np.median(step)), 3))
+        choices.append(
+            dict(
+                settings,
+                outerMargin=round(min(span * 0.072, 14), 2),
+                wrap=round(min(span * 0.14, 64), 2),
+                maxEdgeDistance=round(float(np.clip(span / 9, 6, 120)), 2),
+            )
+        )
+    for changes in choices:
+        await apply(
+            session,
+            [dict(operation="layer_mesh_update", request=dict(layer_id=key, changes=changes))],
+            "按材质简化饰件和细节轮廓",
+        )
+        proposed = await topology(session, mesh)
+        after = len(np.unique(proposed[2]))
+        new = missing(proposed)
+        interior = len(proposed[0]) - after
+        support = not adaptive or role not in {"fringe", "drape"} or interior >= 2
+        if (
+            support
+            and after < before
+            and not (new & ~old).any()
+            and len(np.unique(proposed[1])) == len(proposed[0])
+        ):
+            result.update(
+                removed=before - after,
+                missing_after=int(new.sum()),
+                interior=interior,
+                settings=changes,
+            )
+            return result
     await session.write("history", {"node_id": state["history_node_id"]}, op="checkout")
     restored = await topology(session, mesh)
     if not all(np.array_equal(a, b) for a, b in zip(initial, restored, strict=True)):
@@ -262,7 +300,7 @@ async def _compact_detail(session, key, mesh, row, role, settings, folder):
 async def prepare_contours(session, layers, planning, body, folder):
     """Use the pristine geometry, before the first deformer or physics step."""
     from .flow_mesh import spine_points
-    from .material_motion import read_materials
+    from .material_motion import classify, read_materials
     from .part_controls import _base_meshes
 
     alphas, guides = planning
@@ -280,10 +318,20 @@ async def prepare_contours(session, layers, planning, body, folder):
     for key, layer in layers.items():
         if key in targets or key not in meshes:
             continue
-        choice = _detail_settings(layer, materials.get(key), body.get(key, {}))
+        tags = set(layer.get("tags", ()))
+        infer = (
+            key not in materials
+            and not body.get(key)
+            and not layer.get("variant")
+            and ({"hair", "front"} <= tags or bool(tags & {"ribbon", "rigid"}))
+        )
+        material = materials.get(key)
+        if infer:
+            material = classify(layer, {"profile": "ribbon"} if "ribbon" in tags else {})
+        choice = _detail_settings(layer, material, body.get(key, {}))
         if choice:
             detail = await _compact_detail(
-                session, key, meshes[key]["target"][5:], layer, *choice, folder
+                session, key, meshes[key]["target"][5:], layer, *choice, folder, inferred=infer
             )
             if detail:
                 report[key] = detail

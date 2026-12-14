@@ -78,7 +78,8 @@ window.stepFrame=({frame,drive,view,save})=>{
     send({kind:"frame",id:view});
     window.axes = Array.from({length:subject.getParameterCount()},(_,i)=>
       [subject.getParameterId(i).getString().s,i]).filter(([id])=>
-        Object.hasOwn(drive,id) || /bust|breast|chest|skirt|ribbon|hem|silk|pendant|bloom|drapelift|crownlift|hairflow|hairends|locklift|ParamLocks|ParamLeaf|ParamTape|ParamPleat/i.test(id));
+        Object.hasOwn(drive,id) || /^Param(?:Body)?Angle[XYZ]$/.test(id) ||
+        /bust|breast|chest|skirt|ribbon|hem|silk|pendant|bloom|drapelift|crownlift|hairflow|hairends|locklift|ParamLocks|ParamLeaf|ParamTape|ParamPleat/i.test(id));
     window.output=document.createElement("canvas");
   }
   for (const [id,value] of Object.entries(drive)) send({kind:"parameter",id,value});
@@ -466,6 +467,9 @@ def _record(
         if pitch_sweep:
             summarize = cursor_motion.summarize_pitch
         meta["cursor"] = summarize(measured)
+        # Cursor targets and the resulting head and torso angles are separate
+        # evidence. Record every simulation tick even for a lower video fps.
+        meta["cursor"]["input_xy"] = [trajectory(i / 60) for i in range(len(rows))]
         meta["cursor"]["triangle_motion"] = triangle_motion
         if follow:
             meta["cursor"]["hanging"] = hanging_motion.summarize(attachment_tracks)

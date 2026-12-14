@@ -123,7 +123,9 @@ async def _key_pairs(session, entries):
         await apply(session, ops, "分件横摆和起伏 · 组合关键形")
 
 
-async def bind_local_response(session, layers, surfaces, params, folder, *, guides=None):
+async def bind_local_response(
+    session, layers, surfaces, params, folder, *, guides=None, release=None
+):
     """Assign a lagged pair of local modes per mobile leaf. Length and painted area drive timing."""
     if not (surfaces and "ParamAngleX" in params and "ParamAngleY" in params):
         return {}
@@ -194,6 +196,8 @@ async def bind_local_response(session, layers, surfaces, params, folder, *, guid
         # The free end counter-swings as the parent changes direction.
         # A short front panel returns early and remains close to its neighbour.
         turn = -2.05 if role != "pleat" else -2.13
+        if release and role in {"mantle", "lock", "curl"}:
+            turn *= release["local_gain"]
         rise = 1.20 if role == "pleat" else -1.0
         await _chain(
             session,

@@ -511,7 +511,13 @@ async def bind_flow_mesh(session, layers, features, asset_dir=None, planning=Non
     _, guides = planning or ({}, {})
     if asset_dir:
         follow["local_response"] = await bind_local_response(
-            session, layers, surfaces, params, asset_dir, guides=guides
+            session,
+            layers,
+            surfaces,
+            params,
+            asset_dir,
+            guides=guides,
+            release=follow.get("scalp", {}).get("release"),
         )
     for entry in (await session.call("modifier", {}, op="stack"))[0]["entries"]:
         if entry["type"] == "simulation" and entry["enabled"] and not entry["effective_enabled"]:

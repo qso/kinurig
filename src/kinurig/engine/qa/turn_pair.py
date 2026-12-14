@@ -237,15 +237,32 @@ def _fresh(output):
 
 def inspect_turn(root, output, revision):
     """Rerender a revision with the installed inspector, including legacy builds."""
-    features = read_job(root).get("rig_features", {})
+    from ..config import load_config
+    from .edit_map import collect_map
+
+    job = read_job(root)
+    features = job.get("rig_features", {})
     follow = features.get("material_motion", {}).get("follow_through", {})
     with _fresh(output) as staging:
         image = staging / "native-turn-review.png"
         proof = photograph(root / "qa/native-view", image, support=follow.get("temples"))
         metrics = summary(proof, features, delivered=root / TARGETS["vtube"] / "character.moc3")
+        metrics["edit_map"] = collect_map(
+            root / SOURCE / "layout_manifest.json",
+            root / "qa/native-view",
+            root / TARGETS["vtube"],
+            proof.get("topology", {}),
+            load_config(),
+            job.get("part_controls", []),
+            output=staging,
+        )
         proof.update(revision=root.name, workflow=revision.get("workflow"), summary=metrics)
         write_json(image.with_suffix(".json"), proof)
         result = {"report": str(output / image.with_suffix(".json").name), "summary": metrics}
+        if metrics["edit_map"].get("matched"):
+            result.update(
+                edit_index=str(output / "edit-map.csv"), edit_map=str(output / "edit-map.json")
+            )
         if image.is_file():
             result["sheet"] = str(output / image.name)
         return result

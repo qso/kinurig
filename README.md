@@ -8,9 +8,11 @@ English · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 **[▶ Watch the full demo · 33 seconds](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)** · 1080p60 · Halo
 
-Recorded on V8 with some steps edited and sped up. Studio now runs workflow 8.3.1. The source distribution excludes the character model files and soundtrack.
+Recorded on V8 with some steps edited and sped up. Studio now runs workflow 8.4. The source distribution excludes the character model files and soundtrack.
 
-KinuRig brings workflow **8.3.1** to a local web studio, a JSON CLI and an [agent skill](skills/kinurig/SKILL.md). Start with artwork you can use, a prompt, or a registered layer stack. Run the whole build after approving the drawing, or pause at the layer sheet to correct occlusion, materials and outlines. The same engine handles both paths.
+KinuRig brings workflow **8.4** to a local web studio, a JSON CLI and an [agent skill](skills/kinurig/SKILL.md). Start with artwork you can use, a prompt, or a registered layer stack. Run the whole build after approving the drawing, or pause at the layer sheet to correct occlusion, materials and outlines. The same engine handles both paths.
+
+[New in 8.4](docs/workflow-8.4.md#changes-in-84) · Compare quick and slow turns, inspect edge cleanup and find each drawing’s rig controls in the exported CSV.
 
 ```text
 Drawing → separation & inpainting → motion surfaces → mesh & binding → native replay
@@ -95,7 +97,7 @@ uv run --frozen kinurig build MODEL_ID
 uv run --frozen kinurig history MODEL_ID
 ```
 
-Use `new NAME --prompt "…" --allow-images` for a drawing or `new NAME --layout /path/to/layout_manifest.json` for an existing stack. For a full-body layout pass `--mode full_body`. Use `--spec` with a prompt or drawing for [structured art direction](docs/character-spec.schema.json). See [workflow 8.3.1](docs/workflow-8.3.1.md) for advanced cuts and recovery.
+Use `new NAME --prompt "…" --allow-images` for a drawing or `new NAME --layout /path/to/layout_manifest.json` for an existing stack. For a full-body layout pass `--mode full_body`. Use `--spec` with a prompt or drawing for [structured art direction](docs/character-spec.schema.json). See [workflow 8.4](docs/workflow-8.4.md) for advanced cuts and recovery.
 
 ## Files and troubleshooting
 

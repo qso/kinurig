@@ -67,6 +67,36 @@ class TurnSpace:
         delta = self.center[key] - self.mid
         return self.sign * dot(delta - delta[self.rest], self.along) / self.unit
 
+    def cheek_room(self):
+        """Far canthus to the face envelope, in neutral eye separations.
+
+        Intersect the projected hull at eye height, so a wide forehead
+        cannot supply space at a narrow cheek. This is a conservative
+        travel budget only. Painted visibility is checked after export.
+        """
+        from scipy.spatial import ConvexHull, QhullError
+
+        face = self.xy.get(self.ids.get("face"))
+        room = np.zeros_like(self.unit)
+        if face is None:
+            return room
+        for i, direction in enumerate(self.sign):
+            eye = self.eyes[int(direction > 0)]
+            normal = direction * self.along[i]
+            points = face[i] - self.center[eye][i]
+            try:
+                ring = points[ConvexHull(points).vertices]
+            except QhullError:
+                continue
+            u, v = ring @ normal, ring @ self.up[i]
+            du, dv = np.roll(u, -1) - u, np.roll(v, -1) - v
+            cross = (v > 0) != (np.roll(v, -1) > 0)
+            if cross.any():
+                edge = np.max(u[cross] - v[cross] * du[cross] / dv[cross])
+                corner = np.max((self.xy[eye][i] - self.center[eye][i]) @ normal)
+                room[i] = (edge - corner) / self.unit[i]
+        return room
+
     def snapshot(self, yaw=30, pitch=25):
         """Uniform profile and compound poses, independent of the fitted control grid."""
         data = {}
@@ -99,11 +129,18 @@ def correction(space: TurnSpace, brows, gain):
     level = space.level
     # Diminishing response toward the extended yaw keys. Never extrapolate.
     arc = np.sin(np.minimum(abs(space.x) * np.pi / 100, np.pi / 2))
-    narrow = np.clip(space.gap[level] - (1 - 0.26 * arc), 0, 0.115 * arc)
-    advance = np.clip(0.42 * arc - space.travel[level], 0.42 * narrow, 0.092 * arc)
+    narrow = np.clip(space.gap[level] - (1 - 0.29 * arc), 0, 0.143 * arc)
+    # Spend only the room available at *all* pitch keys of the same turn.
+    # A separate budget per pitch makes the face slide sideways when nodding.
+    budget = np.full_like(arc, np.inf)
+    np.minimum.at(budget, level, space.cheek_room())
+    limit = np.maximum(0, budget[level] - 0.105) * 0.73 + 0.5 * narrow
+    advance = np.minimum(
+        limit, np.clip(0.49 * arc - space.travel[level], 0.42 * narrow, 0.166 * arc)
+    )
     # Remove the separate yaw and nod contributions. Correct only their interaction.
     coupled = space.rise - space.rise[level] - space.rise[space.front]
-    desired = -space.sign * arc * np.where(space.y > 0, 0.064, 0.091) * space.y / 25
+    desired = -space.sign * arc * np.where(space.y > 0, 0.079, 0.106) * space.y / 25
     slope = np.sign(desired) * np.clip(abs(desired) - np.sign(desired) * coupled, 0, abs(desired))
     result = {}
 
@@ -118,7 +155,7 @@ def correction(space: TurnSpace, brows, gain):
         w = space.width(eye)[level]
         dw = np.where(
             sign == space.sign,
-            np.clip((1 - 0.51 * arc) / w - 1, -0.20, 0),
+            np.clip((1 - 0.54 * arc) / w - 1, -0.23, 0),
             np.clip((1 + 0.11 * arc) / w - 1, 0, 0.085),
         )
         dx = space.sign * advance - 0.5 * sign * narrow

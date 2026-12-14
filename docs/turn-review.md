@@ -44,7 +44,7 @@ If the inspector finds a gap during a direction change, the bottom strip shows t
 - **The gap appears only on reversal.** Check the underlying hair before increasing damping. Automatic temple correction requires a single unambiguous central backing behind the face covering at least 95% of its inset core. A parted style can keep deliberate gaps. Without a verified plate the reversal count is advisory.
 - **A lock folds in a diagonal pose.** The `dancer` solver considers independently keyed front strands. It probes the existing deformation and checks candidate keyforms in disposable projects. Unresolved folds remain review findings. If the two tips turn independently, separate them in the source and preserve root overlap.
 - **The face stays flat.** With the `dancer` or `lively` profile, the engine can correct residual yaw and its interaction with pitch after the first head fit. It requires independent facial surfaces and checks edits in both native Cubism and the Web runtime. Existing strong perspective, missing landmarks or a failed candidate leave the original projection in place. The limits are artistic defaults, not a universal face shape.
-- **A sleeve competes with a ribbon.** Decide which body part owns the attachment before cutting. See the [layer planning steps](workflow-8.3.1.md#3-edit-a-layout-before-compiling).
+- **A sleeve competes with a ribbon.** Decide which body part owns the attachment before cutting. See the [layer planning steps](workflow-8.4.md#3-edit-a-layout-before-compiling).
 
 Keep the original build, inspect the native revision in motion and check your target application before delivery. Neither neutral pixel agreement nor a count of sampled defects is a commercial quality score.
 
@@ -66,3 +66,32 @@ From engine 0.2.2, look for `temple_transitions.peak.backing` in a fresh inspect
 - **`outside_mesh_px`** means the registered plate cannot support that pixel at this instant. Check the range of the moving foreground, the backing edge and whether this opening is intentional before changing the cut.
 
 A missing peak or an unidentified plate leaves the diagnosis absent. Both types of gap can coexist. The counts locate a symptom and do not establish a unique cause. This inspection does not change the rig or any approval threshold.
+
+## Stops, rebounds and direction changes
+
+Workflow 8.4 adds a controlled replay to the rendered stop. Look for `crown_hold.release` in a new native inspection. The older 75-frame hold still measures the renderer with its own history. The new measurement creates a fresh physics solver for **each** direction, speed and axis. It uses the production MOC and physics settings, neutral body and gaze, and a fixed 60 Hz step.
+
+| Input | What to look for |
+| --- | --- |
+| 1 frame | A discontinuity under a sudden input change. This is a stress case. |
+| 15 frames | A quick 0.25 s turn. Compare the largest step and the remaining sweep together. |
+| 30 frames | A slower 0.5 s turn. Watch how long the tip trails the head. |
+
+Each direction starts with 76 neutral frames. A cosine ramp reaches the smaller of the symmetric parameter range and 30. Each trace spans 92 frames starting at the first frame at the target. Values use a percentage of the neutral face mesh width. The angle is a **parameter value**. The drawing determines the apparent rotation.
+
+- `max_tip_step` takes the largest absolute change between adjacent samples on either side. The commanded turn itself is excluded.
+- `mirrored_tip_span` takes the range of half the difference between the two traces. A frozen drawing can have a tiny step and also almost no span.
+- `half_mirror_error` takes the peak absolute value of half the sum of the two traces. Asymmetric artwork may legitimately differ.
+- The engineering alerts apply to newly anchored long hair. A missing run, a single-frame jump above 10% on the step or 6% after an eased turn, or a quick-turn sweep below 1.5% for a 30-unit input warrants review. A passing trace still needs a visual check.
+
+The reader can inspect older builds without modifying them. Check both hashes before comparing results. An old build keeps its own physics after the application is updated.
+
+## Finding a drawing in the editable project
+
+Use **Export** or `kinurig inspect MODEL_ID --revision BUILD_ID --turn-out NEW_DIRECTORY`. With the editable project, SDK and compiler available, the inspection writes `edit-map.csv` and `edit-map.json`. The same files ship in new source bundles. Look up the layer ID, then follow the ArtMesh, manual control, direct axes and inherited parameters. The JSON retains the ordered parent chain and the subset of parameters driven by the physics file. A blank manual control can mean that the drawing follows a parent or a shared expression.
+
+The topology check counts vertices referenced by triangles. A boundary edge belongs to exactly one triangle. The inspector compares the neutral mesh with up to nine combinations of pitch and yaw, clipped to the actual parameter ranges. Reported triangle reversals can be hidden by clipping or empty texture. Inspect their poses before editing. Unmatched drawings are listed separately.
+
+Texture density is the square root of UV area in atlas texels divided by projected neutral triangle area in layout pixels. The index reports the local preview and delivered textures separately. This measures sampling density. A high value can include super-resolution, and cannot establish how much detail was present in the original drawing. Original widths are left blank without an enlargement record.
+
+For two offline cursor recordings, compare `cursor.input_xy` tick by tick before comparing motion. The recorded `parameters` rows include available head and body angles after the player applies its mappings. Equal cursor paths can yield different angles on differently calibrated models. Both arrays use the 60 Hz physics clock, including when the encoded video runs at a lower rate. Older recordings may lack these fields. Record both inputs again if you need a controlled comparison.

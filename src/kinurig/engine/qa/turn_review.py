@@ -386,7 +386,7 @@ def capture_hold(browser, folder, yaw, support=None):
     page = _open_player(browser, folder, 440, track_surfaces=False)
     try:
         page.set_viewport_size({"width": 495, "height": 440})
-        return page.evaluate(
+        hold = page.evaluate(
             Path(__file__).with_name("crown_hold.js").read_text(),
             {
                 "face": support.get("face", "ArtMeshFace"),
@@ -394,6 +394,21 @@ def capture_hold(browser, folder, yaw, support=None):
                 "yaw": min(30, yaw),
             },
         )
+        if hold["status"] == "measured":
+            settings = json.loads((folder / "cubism-view.json").read_bytes())
+            name = settings.get("physics")
+            if name:
+                path = _asset(folder, name, ".physics3.json")
+                hold["release"] = page.evaluate(
+                    Path(__file__).with_name("release_response.js").read_text(),
+                    {
+                        "face": hold["face"],
+                        "plate": hold["plate"],
+                        "yaw": min(30, yaw),
+                        "physics": path.read_text(encoding="utf-8-sig"),
+                    },
+                )
+        return hold
     finally:
         page.close()
 
@@ -440,6 +455,13 @@ def photograph(folder, output, landmarks=None, *, support=None):
             report["projection"] = native_projection(
                 page, settings, landmarks, digest, min(30, report["yaw"]), allow_partial=True
             )
+            try:
+                report["topology"] = page.evaluate(
+                    Path(__file__).with_name("native_topology.js").read_text()
+                )
+                report["topology"].update(digests)
+            except (PlayerError, OSError):
+                report["topology"] = {"status": "not_measured"}
             page.close()
             report["crown_hold"] = capture_hold(browser, folder, report["yaw"], support)
             # Always measure visible overlap when possible, even on older
@@ -529,6 +551,22 @@ def summary(report, features, *, delivered=None):
     hold = report["crown_hold"]
     peak_root = max((a["root_peak_pct"] for a in hold.get("holds", ())), default=None)
     peak_tip = max((a["tip_peak_pct"] for a in hold.get("holds", ())), default=None)
+    release = hold.get("release", {})
+    horizontal = {
+        r["turn_frames"]: r for r in release.get("results", ()) if r["axis"] == "ParamAngleX"
+    }
+    # Preserve older reports and short styles. These are engineering alarms
+    # for a discontinuity or a stalled carrier, not aesthetic scores.
+    if anchored and follow["scalp"].get("release"):
+        if not {1, 15, 30}.issubset(horizontal):
+            issues.append("缺少独立的后发快转、缓转与急停回放")
+        else:
+            if horizontal[1]["max_tip_step"] > 10 or any(
+                horizontal[n]["max_tip_step"] > 6 for n in (15, 30)
+            ):
+                issues.append("转头停稳后发梢出现单帧突跳，请复核摆链长度和输入范围")
+            if horizontal[15]["mirrored_tip_span"] < 0.05 * horizontal[15]["angle"]:
+                issues.append("快转后长发几乎没有回摆，请检查共用摆链及输出挂点")
     temple_gap = max(r["temple_gap_px"] for r in rows)
     transitions = report.get("temple_transitions", {})
     temple_gate = bool((anchored or fitted_cap) and supported.get("plate"))
@@ -558,6 +596,10 @@ def summary(report, features, *, delivered=None):
         "temple_adjusted": bool(supported.get("applied")),
         "temple_gate": temple_gate,
         "hold_status": hold["status"],
+        "release_status": release.get("status", "not_applicable"),
+        "release_yaw": {
+            str(n): {k: v for k, v in row.items() if k != "runs"} for n, row in horizontal.items()
+        },
         "reversal_status": transitions.get("status", "not_applicable"),
         "max_enclosed_gap_px": peak_gap,
         "max_temple_gap_px": temple_gap,

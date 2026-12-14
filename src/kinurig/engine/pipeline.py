@@ -180,6 +180,7 @@ def import_layout(path, dest):
         "face-finish.json",
         "eye-paint.json",
         "portrait-detail.json",
+        "edge-matte.json",
         "rear-curtain-fidelity.json",
         "ownership-fixes.json",
         "drapery-ownership.json",
@@ -417,6 +418,10 @@ class Live2DPipeline:
                     state["portrait_detail"] = await asyncio.to_thread(
                         prepare_portrait, p, self.cfg.routing.portrait_detail
                     )
+                    from .artprep.edge_matte import clean_silhouette
+
+                    stage("核对原画和拆件轮廓，清理白底残色")
+                    state["edge_matte"] = await asyncio.to_thread(clean_silhouette, p)
                 else:
                     raise ValueError("Supply a layout or confirm a drawing")
                 m, errors = validate_layout_manifest_on_disk(p)
@@ -683,6 +688,9 @@ class Live2DPipeline:
             stage("打包可编辑源文件")
             shutil.make_archive(str(tmp / "sources"), "zip", source)
             with ZipFile(tmp / "sources.zip", "a", compression=ZIP_DEFLATED) as bundle:
+                if state.get("qa", {}).get("edit_map", {}).get("matched"):
+                    for name in ("edit-map.csv", "edit-map.json"):
+                        bundle.write(root / "qa" / name, name)
                 for name in ("character_spec.json", "performance_request.json"):
                     if (root / name).is_file():
                         bundle.write(root / name, name)

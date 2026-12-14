@@ -2,6 +2,59 @@
 
 from __future__ import annotations
 
+import math
+
+
+def release_profile(scalp):
+    """Choose a lateral period from the free length in face-width units.
+
+    The same displacement on a very long lock has a longer lever. Increase
+    its travel time but trim the input gain. A crop or 2x rescale of the
+    same artwork must not change these values.
+    """
+    if scalp.get("status") != "anchored" or scalp.get("face_width", 0) <= 0:
+        return None
+    reach = scalp["length"] * (1 - scalp["root_depth"]) / scalp["face_width"]
+    radius = min(23.0, max(17.0, 20.0 * math.sqrt(reach / 4)))
+    return {
+        "free_span_faces": round(reach, 4),
+        "carry_radius": round(radius, 3),
+        "bend_radius": round(0.72 * radius, 3),
+        "carry_scale": round(0.92 * 20 / radius, 5),
+        "bend_scale": round(0.52 * 20 / radius, 5),
+        "local_gain": 1.24,
+    }
+
+
+def soften_inherited(chain):
+    """Keep the original row controls as a light, distributed flex.
+
+    Small inherited links can be shorter than one lateral input step.
+    They reverse almost instantly under a sharp change of direction.
+    The common long-hair carrier supplies the gross movement. Keep all
+    inherited output indices, including selections on non-uniform chains.
+    """
+    links, outputs = chain.get("segments", []), chain.get("outputs", [])
+    position = (chain.get("normalization") or {}).get("position")
+    if not links or not outputs or not position or position.get("default", 0) != 0:
+        return False
+    if not any(i.get("parameter") == "ParamAngleX" for i in chain.get("inputs", [])):
+        return False
+    travel = min(6.0, position["max"], -position["min"])
+    if travel <= 0:
+        return False
+    position.update(min=-travel, max=travel)
+    for link in links:
+        link.update(
+            length=max(link["length"], 1.5 * travel),
+            mobility=0.85,
+            delay=0.87,
+            acceleration=0.94,
+        )
+    for output in outputs:
+        output["scale"] = round(output["scale"] * 0.063, 6)
+    return True
+
 
 def attachment(layers, rear):
     """Use the full group's depth even for a child cut that begins below the ear."""

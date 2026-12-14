@@ -451,6 +451,20 @@ def collect(root, config, *, previous=None):
         write_json(qa / "native-turn-review.json", turns)
         files["组合头姿与底画实测"] = "qa/native-turn-review.json"
         if turns["status"] == "measured":
+            from .edit_map import collect_map
+
+            index = collect_map(
+                manifest,
+                native,
+                vtube,
+                turns.get("topology", {}),
+                config,
+                state.get("part_controls", []),
+            )
+            report["edit_map"] = index
+            if index.get("matched"):
+                files["分层与参数编辑索引"] = "qa/edit-map.csv"
+                files["网格、贴图与父级参数"] = "qa/edit-map.json"
             files["转头俯仰与后发底画"] = "qa/native-turn-review.png"
     elif config.outputs.vtube_studio:
         from .turn_review import summary as turn_summary
@@ -496,6 +510,10 @@ def collect(root, config, *, previous=None):
         "magenta_leak": report["magenta_leak_test"]["status"],
     }
     summary["portrait_cuts"] = cuts
+    if "edit_map" in report:
+        summary["edit_map"] = report["edit_map"]
+    if manifest.with_name("edge-matte.json").is_file():
+        files["透明边清理记录"] = SOURCE + "/edge-matte.json"
     if "turn_review" in report:
         summary["turn_review"] = report["turn_review"]
     if "strand_review" in report:

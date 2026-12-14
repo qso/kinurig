@@ -395,9 +395,12 @@ async def bind_follow_through(
         mesh: {"layer": k, "role": role} for k, (mesh, _, role) in {**rear, **long_skirts}.items()
     }
     report["mesh_flow"] = await author_terminals(session, layers, mobile, planning)
-    from .scalp import attachment, lateral_ops
+    from .scalp import attachment, lateral_ops, release_profile
 
     scalp = report["scalp"] = attachment(layers, rear)
+    release = release_profile(scalp)
+    if release:
+        scalp["release"] = release
     mounts = await _cages(session, {**rear, **skirts}, "Follow")
     vertical = await _cages(session, {**rear, **long_skirts}, "Rise") if rear or long_skirts else {}
     labels = {}
@@ -467,18 +470,32 @@ async def bind_follow_through(
         # supplies the delayed bend, so release does not produce a second sweep.
         if section == "Skirt":
             (carrier, carry), (lower, lower_gain) = train_response(params)
+        elif hair and release:
+            # An unsigned breathing axis gives an asymmetric bias to
+            # horizontal springs. Keep breathing on its original controls.
+            centered = {k: v for k, v in params.items() if k != "ParamBreath"}
+            carrier, carry = _pull(centered), -release["carry_scale"]
+            lower, lower_gain = _inertia(centered), release["bend_scale"]
         else:
             carrier = _pull(params)
             carry = -1.93 if hair else round(-2.26 * _SEAM_TRAVEL, 5)
             lower, lower_gain = _inertia(params), 1.23
         mobility = 0.885 if hair else 0.835 if short else 0.83
+        glide = _links([9.2], 0.893, 0.87, 0.92) if hair else _segments(1, mobility)
+        roll, joint, travel = _segments(4, mobility), 3 if hair else 4, 19
+        if hair and release:
+            glide = _links([release["carry_radius"]], 0.943, 0.86, 0.91)
+            # The individual tip chain supplies the last delay. Reading
+            # a third delayed joint here would duplicate that delay.
+            roll = _links([release["bend_radius"]] * 2, 0.922, 0.87, 0.91)
+            joint, travel = 2, 12
         await _chain(
             session,
             main,
             section + "Glide",
             name + " · 转向",
             carrier,
-            _links([9.2], 0.893, 0.87, 0.92) if hair else _segments(1, mobility),
+            glide,
             [_driver(a, 1, carry)],
         )
         if trail:
@@ -488,8 +505,9 @@ async def bind_follow_through(
                 section + "Roll",
                 name + " · 传递",
                 lower,
-                _segments(4, mobility),
-                [_driver(b, 3 if hair else 4, lower_gain)],
+                roll,
+                [_driver(b, joint, lower_gain)],
+                travel,
             )
         if hair:
             inputs = _inputs(

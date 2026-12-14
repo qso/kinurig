@@ -6,9 +6,11 @@
 
 **[▶ デモを再生 · 33 秒](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)** · 1080p60 · Halo
 
-映像は V8 で収録し、制作工程の一部を編集・早送りしています。現在の Studio は 8.3.1 の工程を使用します。デモのキャラクターモデルのファイルと音楽はソースに同梱しません。
+映像は V8 で収録し、制作工程の一部を編集・早送りしています。現在の Studio は 8.4 の工程を使用します。デモのキャラクターモデルのファイルと音楽はソースに同梱しません。
 
-KinuRig は **ワークフロー 8.3.1** をローカルの制作画面、JSON を返す CLI、[エージェント用の手順書](skills/kinurig/SKILL.md)から利用できます。立ち絵、テキスト、位置合わせ済みレイヤーのいずれかを用意します。原画を確認した後で一括ビルドを実行するか、パーツ分けの段階で止めて絵師とモデラーが調整できます。
+KinuRig は **ワークフロー 8.4** をローカルの制作画面、JSON を返す CLI、[エージェント用の手順書](skills/kinurig/SKILL.md)から利用できます。立ち絵、テキスト、位置合わせ済みレイヤーのいずれかを用意します。原画を確認した後で一括ビルドを実行するか、パーツ分けの段階で止めて絵師とモデラーが調整できます。
+
+[8.4 の変更点](docs/workflow-8.4.md#changes-in-84) · 速い動きとゆっくりした動きの後の毛先の揺れを比較できます。輪郭補正の記録と、レイヤーからメッシュやパラメータを引ける CSV も追加しました。
 
 ```text
 原画の確認 → パーツ分けと隠れた部分の補完 → 可動面の設計 → メッシュと物理設定 → 動作確認
@@ -91,7 +93,7 @@ uv run --frozen kinurig build MODEL_ID
 uv run --frozen kinurig history MODEL_ID
 ```
 
-テキスト入力には `new 名前 --prompt "説明" --allow-images`、分割済みの入力には `new 名前 --layout /path/to/layout_manifest.json` を使います。全身は `--mode full_body` を追加します。原画とテキストには `--spec` で[詳細設定](docs/character-spec.schema.json)を渡せます。[工程の詳細](docs/workflow-8.3.1.md)に再分割と復旧の手順があります。
+テキスト入力には `new 名前 --prompt "説明" --allow-images`、分割済みの入力には `new 名前 --layout /path/to/layout_manifest.json` を使います。全身は `--mode full_body` を追加します。原画とテキストには `--spec` で[詳細設定](docs/character-spec.schema.json)を渡せます。[工程の詳細](docs/workflow-8.4.md)に再分割と復旧の手順があります。
 
 ## 保存場所とトラブル対応
 

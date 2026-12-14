@@ -30,6 +30,13 @@ export function turnStats(qa, kv) {
     }
     rows.push(hint("turnUnits"));
   }
+  const quick = r.release_yaw?.["15"];
+  if (Number.isFinite(quick?.max_tip_step)) {
+    rows.push(kv(t("releaseStep"), quick.max_tip_step.toFixed(2) + "%"));
+    if (Number.isFinite(quick.mirrored_tip_span))
+      rows.push(kv(t("releaseSpan"), quick.mirrored_tip_span.toFixed(2) + "%"));
+    rows.push(hint("releaseHint"));
+  }
   if (r.reversal_samples) {
     if (r.reversal_affected != null)
       rows.push(

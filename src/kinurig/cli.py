@@ -46,7 +46,7 @@ def parser():
     )
     q = command("doctor", "Report capabilities without reading out credentials or sending requests")
     q.add_argument(
-        "--strict", action="store_true", help="Exit 2 when the complete 8.3.1 path is unavailable"
+        "--strict", action="store_true", help="Exit 2 when the complete 8.4 path is unavailable"
     )
     q = command("setup", "Prepare the required local Cubism viewer from a user-supplied SDK")
     q.add_argument("--sdk-zip", type=Path, required=True)

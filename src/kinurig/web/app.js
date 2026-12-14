@@ -440,6 +440,28 @@ function axisControl(row, axis) {
  <input id="partAxis" type="range" data-axis="${esc(axis.id)}" data-neutral="${axis.default}" min="${axis.min}" max="${axis.max}" value="${value}" step="0.01" aria-describedby="axisHint">
  <small id="axisHint">${t("axisHint")}</small></div>`;
 }
+function bindingDetails(row) {
+  const b = row.binding;
+  if (!b?.mesh) return "";
+  const groups = [
+    ["meshId", [b.mesh]],
+    ["directAxes", b.axes],
+    ["fromParent", b.inherited],
+    ["fromPhysics", b.physics],
+  ];
+  const ids = groups
+    .filter(([, list]) => list?.length)
+    .map(([key, list]) =>
+      '<p class="hint">' + esc(t(key)) + "</p>" +
+      list.map((id) => "<code>" + esc(id) + "</code>").join(""),
+    )
+    .join("");
+  const density = Number.isFinite(b.delivered_density)
+    ? kv(t("packedDensity"), b.delivered_density.toFixed(2) + "×")
+    : "";
+  return density + '<details class="sourceIds"><summary>' +
+    esc(t("bindingPath")) + "</summary>" + ids + "</details>";
+}
 function inspector() {
   const r = selectedRow();
   if (!r)
@@ -482,7 +504,7 @@ function inspector() {
     section(t("material"), material) +
     section(
       t("geometry"),
-      wire + (!geo ? `<p class="hint">${t("sourceMesh")}</p>` : ""),
+      wire + (!geo ? `<p class="hint">${t("sourceMesh")}</p>` : "") + bindingDetails(r),
       `<small class="dim">${t(geo ? "measured" : "unmapped")}</small>`,
     ) +
     section(
@@ -672,6 +694,9 @@ const alertLine = (key) => `<p class="warning">${esc(t(key))}</p>`;
 const files = {
   "turn-sheet": t("turnSheet"),
   "turn-check": t("turnCheck"),
+  "edit-index": t("editIndex"),
+  "edit-map": t("editMap"),
+  "edge-matte": t("matteProof"),
   "strand-check": t("strandCheck"),
   detail: t("detailReport"),
   manifest: t("download0"),
