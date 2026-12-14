@@ -41,6 +41,9 @@ def parser():
 
     q = command("studio", "Start the local review room")
     q.add_argument("--port", type=int, default=8741)
+    q.add_argument(
+        "--ask-key", action="store_true", help="Read a session-only image key in this terminal"
+    )
     q = command("doctor", "Report capabilities without reading out credentials or sending requests")
     q.add_argument(
         "--strict", action="store_true", help="Exit 2 when the complete 8.2 path is unavailable"
@@ -266,8 +269,24 @@ def app():
     os.umask(0o077)
     from .engine.config import isolate_credentials
 
-    isolate_credentials()
     args = parser().parse_args()
+    if args.cmd == "studio" and args.ask_key:
+        import getpass
+        import warnings
+
+        if not sys.stdin.isatty():
+            raise SystemExit("Run studio --ask-key in your own interactive terminal.")
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", getpass.GetPassWarning)
+            try:
+                key = getpass.getpass("Gemini API key (hidden, this session only): ").strip()
+            except (getpass.GetPassWarning, EOFError, KeyboardInterrupt):
+                raise SystemExit("Key entry cancelled.") from None
+        if not key:
+            raise SystemExit("Empty key. Start Studio without --ask-key for review only.")
+        os.environ["GEMINI_API_KEY"] = key
+        del key
+    isolate_credentials()
     try:
         result = run(args)
         if result is not None:

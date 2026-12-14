@@ -8,7 +8,7 @@ KinuRig's original code is distributed under the [MIT license](LICENSE). Other c
 | [Live2D Cubism SDK for Web](https://www.live2d.com/en/sdk/download/web/) | Obtain the SDK and accept its terms separately. The local setup uses the official Core and Framework and preserves their notices outside the checkout. Check the relevant terms before distributing a player or model. |
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) and [PyTorch](https://pytorch.org/) | The installer places the selected weights and inference environment outside the repository by default. Consult the upstream terms for each artifact. |
 | [Gemini API](https://ai.google.dev/) | Image generation and decomposition require an account with appropriate model access. Provider usage terms and billing apply. |
-| Node.js, esbuild, Chromium, Chrome and FFmpeg | Local tools. Install according to their respective terms. Use FFmpeg with libx264 for QA previews. |
+| Node.js, esbuild, Chromium, Chrome and FFmpeg | Local tools. Install according to their respective terms. QA previews require libx264. If missing, bootstrap installs a hash-checked [imageio-ffmpeg](https://pypi.org/project/imageio-ffmpeg/0.6.0/) wheel locally. FFmpeg binaries are subject to their own terms. |
 | Python packages | The Python distribution lists direct requirements in `pyproject.toml`. The reproducible checkout pins transitive dependencies in `uv.lock`. Preserve upstream notices when redistributing dependencies. |
 
 Review ownership and distribution rights for every input, generated layer and output before publishing. KinuRig's code license does not grant rights to third-party characters or logos.
