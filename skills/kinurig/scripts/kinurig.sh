@@ -2,7 +2,7 @@
 # The skills CLI copies this directory alone. Keep the engine outside agent projects.
 set -euo pipefail
 umask 077
-revision=48fbd0de490f15d855bc99f95ad9231cc795fa16
+revision=baeb19f248d0248c74b98f1607edb715407efa76
 upstream=https://github.com/qso/kinurig.git
 export KINURIG_HOME="${KINURIG_HOME:-$HOME/.local/share/kinurig}"
 if [[ "$KINURIG_HOME" != /* ]]; then
