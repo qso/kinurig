@@ -72,6 +72,12 @@ Binding from a prepared stack runs locally with the external compiler, SDK, Node
 
 Use **Review → Inspect turns** for the delivered native rig. Start by holding the head still after a turn. Reverse quickly at different pitches, compare the temple, and replay a shared gesture to check the shoulder. See [measuring turns](turn-review.md) for the CLI commands, limitations and how to choose between a paint repair, a rig change and a new cut.
 
+**Rebuilding older revisions with 0.2.1.** All three profiles now check the eyelid mesh against the rig's actual gaze, smile and opening axes. The check preserves the open drawing and rehearses changes in a temporary native export. A missing axis or incompatible grid prevents the correction. Inspect the closing arc during a gesture even when the neutral frame looks clean.
+
+For short hair and braids, keep the central backing separate from moving side locks. If the backing is continuous, KinuRig can check [its travel against the visible silhouette](turn-review.md#a-short-backing-behind-moving-side-locks). Inspect the delivered turn strip and the shape of deliberate openings between strands. No extra image generation is involved.
+
+**Pose packs and motion.** The final physics inspector may show an expression or pose input that only becomes available later in the modifier stack. When writing a hair or cloth chain back to its original position, KinuRig checks which modifier first creates each input. An earlier chain cannot depend on a later provider. The later provider and its controls remain in the project. The rig checks that each edited chain still exists and is active before skinning. For an older build with a failed physics modifier, start a new build from the reviewed layers. Resuming after the rig stage would reuse the faulty modifier.
+
 Comments belong to one revision. `pass` records a completed review item. `reopen` reopens a thread and clears that revision’s approval. `approve` is a named human decision and preserves every machine warning. `revise MODEL_ID --base OLD_ID --restore` creates a fresh head from earlier sources. `--expected HEAD_ID` prevents a stale edit from displacing a newer head.
 
 ## 5. Recover without losing work

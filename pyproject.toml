@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kinurig"
-version = "0.2.0"
+version = "0.2.1"
 description = "Local-first illustration to Live2D pipeline and revision studio."
 readme = "README.md"
 requires-python = ">=3.12"

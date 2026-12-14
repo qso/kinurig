@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 
 import numpy as np
 
+from .compact_backing import compact_changes
 from .flow_mesh import apply
 from .mesh_fit import Trial, area, capture
 from .part_controls import _base_meshes
@@ -20,30 +21,51 @@ from .strand_projection import _grid
 from .turn_space import X, Y
 
 
-def _backing(layers, follow, root):
+def _backing(layers, follow, root, compact):
     from ..qa.rear_hair import _project, face_core
 
-    by_id = {r["id"]: r for r in layers if r.get("id")}
-    face = by_id.get(follow["scalp"]["face_layer"])
-    if not face or min(face["rect"]["width"], face["rect"]["height"]) < 16:
+    active = [
+        r
+        for r in layers
+        if r.get("id")
+        and not r.get("reference")
+        and not r.get("variant")
+        and r.get("visible", True)
+        and r.get("opacity", 1) > 0
+    ]
+    faces = [i for i, row in enumerate(active) if row.get("tags") == ["face"]]
+    if len(faces) != 1:
+        return None
+    face = active[faces[0]]
+    if not compact and follow["scalp"]["face_layer"] != face["id"]:
         return None
     region = face["rect"]
+    if min(region["width"], region["height"]) < 16:
+        return None
     core = face_core(_project(face, root, region) * 255)
     if core is None:
         return None
+    mantles = {
+        item["layer"]: name
+        for name, item in follow.get("surfaces", {}).items()
+        if item["role"] == "mantle"
+    }
     choices = []
-    for name, item in follow["surfaces"].items():
-        r = by_id.get(item["layer"])
-        if item["role"] != "mantle" or not r or r.get("reference") or r.get("variant"):
+    for r in active[: faces[0]]:
+        tags = set(r.get("tags", ()))
+        if not {"hair", "back"} <= tags or tags & {"left", "right", "side"}:
             continue
-        if set(r["tags"]) & {"left", "right", "side"} or not r.get("visible", True):
-            continue
-        if not {"hair", "back"} <= set(r["tags"]) or layers.index(r) >= layers.index(face):
+        if not compact and r["id"] not in mantles:
             continue
         # Do not stretch a deliberately open hairstyle or a parted pair.
-        if (_project(r, root, region)[core] >= 0.7).mean() >= 0.95:
-            choices.append(name)
-    return choices[0] if len(choices) == 1 else None
+        if (_project(r, root, region)[core] * r.get("opacity", 1) >= 0.7).mean() >= 0.95:
+            choices.append(r)
+    if len(choices) != 1:
+        return None
+    rear = choices[0]
+    if compact and rear["rect"]["height"] >= 1.2 * region["height"]:
+        return None
+    return face["id"], rear["id"], mantles.get(rear["id"])
 
 
 def _edge(vertices, triangles, heights, sign):
@@ -75,7 +97,8 @@ def _ease(x):
     return t * t * (3 - 2 * t)
 
 
-def _cover(data, pair, axes, previous=None):
+def _cover(data, pair, axes, previous=None, *, room=None):
+    compact = room is not None
     hair = pair[1]
     f, plate = (data["xy"][m][0] for m in pair)
     width = np.ptp(f[:, 0])
@@ -84,7 +107,12 @@ def _cover(data, pair, axes, previous=None):
         raise ValueError("后发或脸底范围过小")
     cx = (f[:, 0].min() + f[:, 0].max()) * 0.5
     depth = (f[:, 1].max() - plate[:, 1]) / np.ptp(f[:, 1])
-    band = _ease((depth - 0.035) / 0.4) * _ease((1.38 - depth) / 0.55)
+    if compact:
+        # Include the paint above the cheek that moves down on a nod.
+        # Leave the crown and neckline intact even on a cropped underlayer.
+        band = _ease((depth - 0.30) / 0.14) * _ease((0.89 - depth) / 0.14)
+    else:
+        band = _ease((depth - 0.035) / 0.4) * _ease((1.38 - depth) / 0.55)
     moves, plan = [], {}
     for sign in (-1, 1):
         sides = [x for x in axes[X] if x * sign > 0]
@@ -92,13 +120,19 @@ def _cover(data, pair, axes, previous=None):
             continue
         extreme = max(sides, key=abs)
         baseline = _margin(data, pair, 0, sign)
-        if baseline < 0.07:
+        if baseline < (0.0 if compact else 0.07):
             continue
         rest, loaded = _extreme_margins(data, pair, sign, extreme)
         worst = min(rest)
-        # Preserve intentional negative space. Narrow margins left by the art
-        # are not expanded. A generous plate only needs a small overlap.
-        goal = min(0.142, 0.90 * baseline)
+        # A close-fitting cap can lose its *entire* overlap even without long
+        # moving locks. Require a neutral overlap, an actual loss on the turn,
+        # and separate proof of restored pixels inside the old silhouette.
+        if compact:
+            if worst >= 0:
+                continue
+            goal = 0.10
+        else:
+            goal = min(0.142, 0.90 * baseline)
         prior = (previous or {}).get(str(sign))
         # An earlier static pass can be extended on an unchanged, measured
         # backing. Never assume that an unrelated mesh inherited that pass.
@@ -114,7 +148,9 @@ def _cover(data, pair, axes, previous=None):
         peak = min(0.17 - carried, goal + reserve - worst)
         if peak < 0.004:
             continue
-        mask = band * _ease(((plate[:, 0] - cx) * sign / width + 0.01) / 0.5)
+        # Spread the shift across a short cap rather than pulling its rim.
+        reach = 0.30 if compact else 0.50
+        mask = band * _ease(((plate[:, 0] - cx) * sign / width + 0.01) / reach)
         bins = np.rint(mask * 14).astype(int)
         if not bins.any():
             continue
@@ -126,10 +162,14 @@ def _cover(data, pair, axes, previous=None):
             "peak": round(peak, 5),
             "total": round(carried + peak, 5),
         }
+        if compact:
+            moves.extend(compact_changes(data, pair, axes, sign, mask, peak, room))
+            continue
         for x in sides:
             # Smooth onset; no edit at frontal yaw. All pitch and physics
             # slices receive the same correction, including mixed extrema.
-            shift = peak * (x / extreme) ** 2
+            t = x / extreme
+            shift = peak * t * t
             ops = [
                 {
                     "type": "translate",
@@ -150,9 +190,13 @@ def _cover(data, pair, axes, previous=None):
     return moves, plan
 
 
-def _sweep(axes):
+def _sweep(axes, *, compact=False):
     xs, ys = sorted(axes[X]), sorted(axes[Y])
-    poses = _grid(np.linspace(xs[0], xs[-1], 17), np.linspace(ys[0], ys[-1], 7))
+    sample_x = np.linspace(xs[0], xs[-1], 17)
+    sample_y = np.linspace(ys[0], ys[-1], 7)
+    if compact:
+        return _grid(np.union1d(sample_x, xs), np.union1d(sample_y, ys))
+    poses = _grid(sample_x, sample_y)
     for x, y in itertools.product(np.linspace(xs[0], xs[-1], 5), [ys[0], 0, ys[-1]]):
         for a, b, c, d in itertools.product((-1, 1), repeat=4):
             poses.append(
@@ -175,7 +219,7 @@ def _extreme_margins(data, pair, sign, extreme):
     for i, p in enumerate(data["poses"]):
         if p[X] == extreme:
             (rest if len(p) == 2 else loaded).append(_margin(data, pair, i, sign))
-    return rest, loaded
+    return rest, loaded or rest
 
 
 def _verify(initial, final, pair, plan):
@@ -215,25 +259,37 @@ def _verify(initial, final, pair, plan):
 
 
 async def _fit(session, layers, follow, root):
-    hair = _backing(layers, follow, root)
-    if not hair:
+    compact = follow.get("scalp", {}).get("status") != "anchored"
+    layers_pair = _backing(layers, follow, root, compact)
+    if not layers_pair:
         return {"applied": False, "reason": "no_unambiguous_plate"}, []
+    face_id, hair_id, mantle = layers_pair
     meshes = await _base_meshes(session)
-    face = meshes[follow["scalp"]["face_layer"]]["target"].removeprefix("mesh:")
+    face = meshes[face_id]["target"].removeprefix("mesh:")
+    hair = mantle or meshes[hair_id]["target"].removeprefix("mesh:")
     pair = (face, hair)
     axes = (await session.call("workspace_inspect", {"target": "mesh:" + hair}))[0]["axes"]
     if (
         not {X, Y} <= axes.keys()
+        or (compact and axes.keys() != {X, Y})
+        or (
+            compact
+            and any(
+                max(axes[axis]) != -min(axes[axis]) or max(axes[axis]) > limit
+                for axis, limit in ((X, 45), (Y, 30))
+            )
+        )
+        or any(min(axes[k]) >= 0 or max(axes[k]) <= 0 for k in (X, Y))
         or axes.keys() - {X, Y, "ParamLocksTips", "ParamLocksFork"}
         or any(0 not in v for v in axes.values())
         or math.prod(map(len, axes.values())) > 512
     ):
         return {"applied": False, "reason": "unsupported_axes"}, []
-    info = {"applied": False, "face": face, "plate": hair}
+    info = {"applied": False, "face": face, "plate": hair, "compact": compact}
     with TemporaryDirectory(prefix="scalp-fit-") as tmp:
         trial = Trial(session, tmp)
         original = await trial.export("before")
-        sweep = _sweep(axes)
+        sweep = _sweep(axes, compact=compact)
         initial = await asyncio.to_thread(capture, original, pair, poses=sweep)
         prior = follow.get("temples") or {}
         reuse = (
@@ -242,17 +298,42 @@ async def _fit(session, layers, follow, root):
             and prior.get("plate") == hair
             and prior.get("verification", {}).get("accepted")
         )
-        moves, plan = _cover(initial, pair, axes, prior.get("sides") if reuse else None)
-        if not moves:
-            return dict(info, reason="no_adjustment"), []
-        edits = [
-            {"operation": "rig_deform", "request": {"changes": moves[i : i + 54]}}
-            for i in range(0, len(moves), 54)
-        ]
-        candidate = await trial.export("edge", edits=edits)
-        final = await asyncio.to_thread(capture, candidate, pair, poses=sweep)
-        info.update(sides=plan, verification=_verify(initial, final, pair, plan))
-        return dict(info, changes=len(moves)), edits
+        room = None
+        if compact:
+            from ..qa.temple_contact import compare_contact, observe_contact
+
+            before = await asyncio.to_thread(observe_contact, original, hair)
+            if max(before.sizes) < 18 or not before.room:
+                return dict(info, reason="no_observed_gap"), []
+            room = before.room
+        # One retry is allowed for raster spill *only*, always on the original.
+        for attempt in range(2):
+            moves, plan = _cover(
+                initial, pair, axes, prior.get("sides") if reuse else None, room=room
+            )
+            if not moves:
+                return dict(info, reason="no_adjustment"), []
+            edits = [
+                {"operation": "rig_deform", "request": {"changes": moves[i : i + 54]}}
+                for i in range(0, len(moves), 54)
+            ]
+            candidate = await trial.export(f"edge-{attempt}", edits=edits)
+            final = await asyncio.to_thread(capture, candidate, pair, poses=sweep)
+            info.update(sides=plan, verification=_verify(initial, final, pair, plan))
+            if not info["verification"]["accepted"]:
+                return dict(info, reason="geometry_not_improved"), []
+            if compact:
+                after = await asyncio.to_thread(observe_contact, candidate)
+                check = compare_contact(before, after)
+                info["contact"] = check
+                if not check["accepted"]:
+                    if attempt or not check["gap_improved"]:
+                        return dict(info, reason="contact_not_improved"), []
+                    info["first_outward_px"] = check["outward_px"]
+                    inset = (check["outward_px"] - 1) / before.scale
+                    room = {key: np.maximum(0, value - inset) for key, value in room.items()}
+                    continue
+            return dict(info, changes=len(moves)), edits
 
 
 async def fit(session, layers, follow, root):

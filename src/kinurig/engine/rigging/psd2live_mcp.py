@@ -307,10 +307,12 @@ class Psd2LiveMcpSession:
         features["acting"] = await acting_face.bind(
             self, originals, layout_manifest_path.parent, params
         )
+        # All motion profiles blink. The fitter checks the actual eye axes,
+        # preserves the open drawing and rehearses edits on a disposable rig.
+        features["acting"]["blink"] = await eyelid_fit.fit(self, originals, params)
         if motion_profile == "dancer":
             from . import ear_attachments
 
-            features["acting"]["blink"] = await eyelid_fit.fit(self, originals, params)
             materials = features["material_motion"]
             attached = await ear_attachments.bind(self, originals, parts, materials, params)
             if attached:
@@ -327,14 +329,19 @@ class Psd2LiveMcpSession:
             await neck_follow.complete(
                 self, neck, source_layers[neck["layer"]], layout_manifest_path.parent
             )
+        from . import temple_support
+
         if motion_profile == "dancer":
-            from . import strand_projection, temple_support
+            from . import strand_projection
 
             features["strand_projection"] = await strand_projection.fit(self, originals)
-            if follow.get("scalp", {}).get("status") == "anchored":
-                follow["temples"] = await temple_support.fit(
-                    self, originals, follow, layout_manifest_path.parent
-                )
+        # A close-fitting back plate can support a short bob or a pair of
+        # braids, even if the rig has no long-hair inertia controls.
+        motion_data = features["material_motion"]
+        follow = motion_data.get("follow_through", {})
+        temples = await temple_support.fit(self, originals, follow, layout_manifest_path.parent)
+        if follow or temples.get("plate"):
+            motion_data.setdefault("follow_through", {})["temples"] = temples
         info.update(part_controls=parts, rig_features=features, motion=motion)
         await self.write("project", {"path": str(out_project_path.resolve())}, op="save_as")
         await self.render_pose_sheets(layout["canvas"], info["items"], poses_grid_path)

@@ -1,7 +1,19 @@
 """Author secondary motion on the existing, independently deformable hair and accessories."""
 
 
-def _pendulum(group, count, name, body_inputs):
+def _parameter_order(entries):
+    """Index the first active creator, ignoring later edits to the same axis."""
+    providers = {}
+    for index, row in enumerate(entries):
+        if not row["effective_enabled"]:
+            continue
+        for item in row["contributions"]:
+            if item["kind"] == "parameter" and item["change"] == "added":
+                providers.setdefault(item["id"], index)
+    return providers
+
+
+def _pendulum(group, count, name, body_inputs, *, deferred=frozenset()):
     """Keep the physical length; place each skin control on its corresponding new node."""
     previous = group["segments"]
     count = max(count, len(previous))
@@ -25,10 +37,15 @@ def _pendulum(group, count, name, body_inputs):
         }
         for output in group["outputs"]
     ]
-    # Expression inputs are added later by their own modifier. Referencing those
-    # parameters from an earlier stack entry would make the source order-dependent.
-    inputs = [item for item in group["inputs"] if not item["parameter"].startswith("ParamExpr")]
-    used = {item["parameter"] for item in inputs}
+    # Keep expression toggles out of the motion profile. The final physics view
+    # can also include pose axes injected *after* the chain was created. Baking
+    # that view into an earlier modifier would invalidate its whole group.
+    inputs = [
+        item
+        for item in group["inputs"]
+        if not item["parameter"].startswith("ParamExpr") and item["parameter"] not in deferred
+    ]
+    used = {item["parameter"] for item in inputs} | deferred
     inputs.extend(item for item in body_inputs if item["parameter"] not in used)
     return {
         "id": name,
@@ -50,7 +67,9 @@ async def author_draped_physics(session, parts, *, strips=None):
         page, _ = await session.call("workspace_inspect", {"scope": "parameters", "query": axis})
         if any(item["id"] == axis for item in page["items"]):
             body_inputs.append({"parameter": axis, "type": kind, "weight": weight})
-    for source in stack["entries"]:
+    providers = _parameter_order(stack["entries"])
+    authored = {}
+    for index, source in enumerate(stack["entries"]):
         if not source["effective_enabled"]:
             continue
         owned = [
@@ -63,12 +82,15 @@ async def author_draped_physics(session, parts, *, strips=None):
         config = source["config"]
         kind = source["type"]
         if kind in {"hair/chains", "outfit.ribbons", "outfit.skirt"}:
+            deferred = {axis for axis, pos in providers.items() if pos > index}
             edits = {}
             for entry in owned:
                 if slot := entry.get("physics_slot"):
                     # Short bangs respond sooner than the shoulder-length drapery.
                     count = 5 if slot.startswith("chain:Front:") else 6
-                    edits[slot] = _pendulum(native[entry["id"]], count, slot, body_inputs)
+                    edits[slot] = _pendulum(
+                        native[entry["id"]], count, slot, body_inputs, deferred=deferred
+                    )
                     if kind == "outfit.ribbons" and any(
                         f":{key}:" in slot for key in (strips or ())
                     ):
@@ -81,6 +103,7 @@ async def author_draped_physics(session, parts, *, strips=None):
                 await session.write(
                     "modifier", {"id": source["id"], "type": kind, "config": config}, op="update"
                 )
+                authored[source["id"]] = set(edits)
         elif kind == "swing" and len(config["targets"]) == 1:
             owner = by_mesh.get(config["targets"][0])
             if not owner:
@@ -100,3 +123,18 @@ async def author_draped_physics(session, parts, *, strips=None):
                     {"type": "physics", "targets": source["targets"], "config": spec},
                     op="add",
                 )
+    if authored:
+        # The editor may accept an update but mark its modifier as failed.
+        # Check immediately, before the expensive skin and projection passes.
+        current = (await session.call("modifier", {}, op="stack"))[0]["entries"]
+        active = {
+            row["id"]: {
+                c.get("physics_slot") for c in row["contributions"] if c["kind"] == "physics"
+            }
+            for row in current
+            if row["effective_enabled"]
+        }
+        for key, slots in authored.items():
+            missing = slots - active.get(key, set())
+            if missing:
+                raise ValueError(f"{key} lost {len(missing)} authored physics chains")

@@ -22,6 +22,8 @@ request => {
     return {status:"measured", yaw:edge, pitch:range("ParamAngleY",30), ids};
   const canvas = document.querySelector("canvas");
   const mask = request?.transitions && document.createElement("canvas");
+  const backing = request?.plate ? ids.indexOf(request.plate) : -1;
+  if (request?.plate && backing < 0) return {status:"not_applicable"};
   function layer(mode, indices) {
     if (!indices.length && mode !== "all") return null;
     drawSelection({mode, indices, wire:false});
@@ -52,6 +54,15 @@ request => {
     const parts = request?.poses
       ? {detail:layer("solo",ids.flatMap((id,i)=>request.detail===id?[i]:[]))}
       : {rear:mask?null:layer("solo",rear),front:layer("solo",front)};
+    if (backing >= 0) {
+      // The player has already fitted the head to its viewport. Reuse that
+      // same projection, including the translation, for the silhouette budget.
+      const t = window.projection;
+      parts.scale = t[0]*canvas.width*0.5/m.getPixelsPerUnit();
+      parts.plate = Array.from(m.getDrawableVertexPositions(backing), (v,i) => i%2
+        ? (1-t[5]*v-t[13])*canvas.height*0.5
+        : (1+t[0]*v+t[12])*canvas.width*0.5);
+    }
     frames.push({x, y, actual:{x:actual.ParamAngleX,y:actual.ParamAngleY},
       face:layer("solo",face), ...parts, all:layer("all",[]), at});
   }

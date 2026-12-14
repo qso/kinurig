@@ -47,3 +47,13 @@ If the inspector finds a gap during a direction change, the bottom strip shows t
 - **A sleeve competes with a ribbon.** Decide which body part owns the attachment before cutting. See the [layer planning steps](workflow-8.3.1.md#3-edit-a-layout-before-compiling).
 
 Keep the original build, inspect the native revision in motion and check your target application before delivery. Neither neutral pixel agreement nor a count of sampled defects is a commercial quality score.
+
+## A short backing behind moving side locks
+
+Starting with KinuRig 0.2.1, all motion profiles can use a short backing even when there are no independent long hair controls. This pass requires one visible face, one continuous central rear layer covering at least 95% of the inset face, and a rear mesh keyed only on symmetric yaw and pitch axes within the replay range. The backing must be shorter than 1.2 face heights. A parted pair, an ambiguous stack or insufficient coverage leaves the rig untouched.
+
+The fitter renders the original rig in a disposable project. At each pitch it measures how far each vertex can move before crossing the narrowest visible outline during a turn. It limits stretch between nearby vertices and protects triangle area. Only existing keys on the hidden layer can change. A second native export checks the result on the keys and between them.
+
+The fitter replays the same 78 samples on both exports. It requires a smaller peak, at least a 50% reduction in the sum of the largest connected gap per sample, no newly affected samples, and at most two pixels of outward movement on any measured row. If only the outline fails, the fitter can retry once from the untouched source with less room. Failed candidates are discarded.
+
+Inspect `rig_features.material_motion.follow_through.temples` for the decision, including `verification` and `contact` when measured. These numbers describe the fitting trial. **Use the final packaged replay to judge the delivery.** Later changes to head movement and physics can expose different pixels. A successful change can still leave a visible gap and trigger review. A short backing does not provide evidence about the motion of long hair.

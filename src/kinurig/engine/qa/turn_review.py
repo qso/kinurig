@@ -288,14 +288,20 @@ def _sheet(poses, output, transitions, captures):
     reversal_panel(paper, [transitions], [captures]).save(output)
 
 
-def capture_temples(browser, folder, *, yaw=45, pitch=30, captures=None):
+def capture_temples(browser, folder, *, yaw=45, pitch=30, captures=None, plate=None, observe=None):
     """Stress the overlap on direction reversals, independent of static pose order."""
     page = _open_player(browser, folder, 780, track_surfaces=False, measure_reveal=True)
     try:
         page.set_viewport_size({"width": 768, "height": 660})
         report = page.evaluate(
             Path(__file__).with_name("turn_capture.js").read_text(),
-            {"transitions": True, "yaw": yaw, "pitch": pitch, "color": captures is not None},
+            {
+                "transitions": True,
+                "yaw": yaw,
+                "pitch": pitch,
+                "color": captures is not None or observe is not None,
+                "plate": plate,
+            },
         )
     finally:
         page.close()
@@ -318,6 +324,8 @@ def capture_temples(browser, folder, *, yaw=45, pitch=30, captures=None):
         sample = {"actual": pose["actual"], "frame": pose["at"], "turn": turn}
         sample["temple_gap_px"] = _temple_gap(frame, rest, sample)
         samples.append(sample)
+        if observe is not None:
+            observe(pose, frame["all"])
         if captures is not None:
             captures.append(pose["all"])
     worst = max(samples, key=lambda v: v["temple_gap_px"])
@@ -443,10 +451,15 @@ def summary(report, features, *, delivered=None):
     follow = features.get("material_motion", {}).get("follow_through", {})
     supported = follow.get("temples", {})
     anchored = follow.get("scalp", {}).get("status") == "anchored"
+    fitted_cap = bool(
+        supported.get("compact")
+        and supported.get("applied")
+        and supported.get("contact", {}).get("accepted")
+    )
     calibrated = fitted.get("applied") and fitted.get("mode") == "calibrated_native_surface"
     if report["status"] != "measured":
         info = {"status": report["status"]}
-        if calibrated or anchored:
+        if calibrated or anchored or fitted_cap:
             info["issues"] = ["原生模型缺少已校准头姿的取景复核"]
         return info
     rows, neck = report["frames"], report["neck"]
@@ -477,15 +490,19 @@ def summary(report, features, *, delivered=None):
     peak_tip = max((a["tip_peak_pct"] for a in hold.get("holds", ())), default=None)
     temple_gap = max(r["temple_gap_px"] for r in rows)
     transitions = report.get("temple_transitions", {})
-    if anchored and supported.get("plate"):
+    temple_gate = bool((anchored or fitted_cap) and supported.get("plate"))
+    if anchored and temple_gate:
         if hold["status"] != "measured":
             issues.append("未取得后发贴合头部的原生回放")
         elif peak_root is not None and peak_root > 4.0:
             issues.append("保持转头姿势时，后发上段仍有过大滑移")
+    if temple_gate:
         limit = max(18, report["core_px"] * 0.0035)
         if temple_gap > limit:
             issues.append("侧脸与前发之间出现明显的新增透明区域，请检查鬓角底画")
-        if transitions.get("status") not in {"measured", "not_applicable"}:
+        if transitions.get("status") != "measured" and (
+            fitted_cap or transitions.get("status") != "not_applicable"
+        ):
             issues.append("未能复核换向时的鬓角遮挡")
         elif transitions.get("max_temple_gap_px", 0) > limit:
             issues.append("发束换向时鬓角短暂露底，请检查后发余量")
@@ -498,7 +515,7 @@ def summary(report, features, *, delivered=None):
         "scalp_status": follow.get("scalp", {}).get("status", "not_applicable"),
         "neck_shaft": generated,
         "temple_adjusted": bool(supported.get("applied")),
-        "temple_gate": bool(anchored and supported.get("plate")),
+        "temple_gate": temple_gate,
         "hold_status": hold["status"],
         "reversal_status": transitions.get("status", "not_applicable"),
         "max_enclosed_gap_px": peak_gap,
