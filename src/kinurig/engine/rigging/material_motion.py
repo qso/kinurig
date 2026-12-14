@@ -179,12 +179,23 @@ async def _neck(session, layers, meshes, entries, axis):
         op="put",
     )
     parent = (await _base_meshes(session))[layer["id"]]["parentId"]
+    # Establish the independent yaw axis before skinning. Do not rotate a
+    # clavicle plate. The final key grid is available only after binding.
+    from .neck_follow import _shape
+
     shapes = [
-        _pose("warp:" + parent, angle, "rotate", degrees=angle * 0.095, pivot=[0.5, 0.94])
+        {"target": "warp:" + parent, "value": angle, "operations": _shape(angle, 0.28, 0.72)}
         for angle in (axis["min"], axis["max"])
+        if angle
     ]
     await session.write("author_axis", {"parameter": {"id": "ParamAngleX"}, "shapes": shapes})
-    return {"mesh": target[5:], "replaced": found[0]["id"], "mode": "anchored"}
+    return {
+        "mesh": target[5:],
+        "warp": "warp:" + parent,
+        "layer": layer["id"],
+        "replaced": found[0]["id"],
+        "mode": "anchored",
+    }
 
 
 async def _weighted_swing(session, layers, plan, meshes, params, report):

@@ -21,7 +21,9 @@ from ..packaging.layout_manifest import write_layout_manifest
 from ..packaging.psd_builder import visible_in_neutral_pose
 from .cleanup import clean_alpha_haze
 from .motion_plan import surface_plan
+from .strand_contacts import separate_strands
 from .strand_flow import _plate
+from .turn_paint import reconcile_neck, restore_contacts, soften_internal_joins
 
 
 def _sha(path):
@@ -271,12 +273,17 @@ def _assemble(sheet, files, dest, path):
     doc = json.loads(path.read_bytes())
     size = tuple(doc["canvas"][k] for k in ("width", "height"))
     originals = {r["id"]: r for r in doc["layers"] if r.get("id") and not r.get("reference")}
+    face_width = next(
+        (r["rect"]["width"] for r in originals.values() if r.get("tags") == ["face"]),
+        min(size) * 0.12,
+    )
     references = [r for r in doc["layers"] if r.get("reference")]
     if len(references) != 1:
         raise ValueError("需要唯一的确认原画")
     ref = np.asarray(_plate(dest, references[0], size))
     covered = np.zeros(size[::-1], np.uint8)
     labels, materials, locks, report, protected = {}, {}, {}, {}, {}
+    hair_plates = {}
     layers, used = [], set()
     prior = read_materials(doc["layers"], dest)
     for n, spec in enumerate(reversed(sheet["stack"])):
@@ -310,6 +317,8 @@ def _assemble(sheet, files, dest, path):
             if not 0 <= limit <= 255:
                 raise ValueError("原画取色差阈值应在 0 至 255")
             update = allow & (gap <= limit)
+            if limit and spec["material"] == "hair" and {"hair", "back"} <= set(spec["tags"]):
+                hair_plates[key] = x, y, piece.copy(), covered[y:b, x:r].copy()
             if spec["material"] == "skin":
                 region = np.s_[y:b, x:r]
                 guard = _contact_guard(
@@ -356,6 +365,14 @@ def _assemble(sheet, files, dest, path):
         covered = covered + np.rint((255 - covered) * (alpha.astype(float) / 255)).astype(np.uint8)
     _finish_edges(sheet["stack"], layers, dest, size, ref, covered, report)
     _register_ink(sheet["stack"], layers, dest, size, ref, report, protected)
+    soften_internal_joins(layers, dest, report, hair_plates)
+    restore_contacts(layers, dest, hair_plates, max(3, round(0.08 * face_width)), report)
+    neck_joins = reconcile_neck(layers, dest, size, report)
+    for key, evidence in neck_joins.items():
+        report[key]["neck_join"] = evidence
+    drawn_from_source = {k for k, v in report.items() if v["plate"] == "source"}
+    for key, evidence in separate_strands(layers, dest, registered=drawn_from_source).items():
+        report[key]["strand_edge"] = evidence
     from .articulation import articulate
     from .strip_sections import section_strips
 

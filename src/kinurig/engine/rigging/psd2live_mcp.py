@@ -320,6 +320,21 @@ class Psd2LiveMcpSession:
         features["acting"]["motions"] = await acting_motion.install(
             self, params, features, motion_profile
         )
+        neck = features.get("material_motion", {}).get("neck")
+        if neck and neck.get("layer") in source_layers:
+            from . import neck_follow
+
+            await neck_follow.complete(
+                self, neck, source_layers[neck["layer"]], layout_manifest_path.parent
+            )
+        if motion_profile == "dancer":
+            from . import strand_projection, temple_support
+
+            features["strand_projection"] = await strand_projection.fit(self, originals)
+            if follow.get("scalp", {}).get("status") == "anchored":
+                follow["temples"] = await temple_support.fit(
+                    self, originals, follow, layout_manifest_path.parent
+                )
         info.update(part_controls=parts, rig_features=features, motion=motion)
         await self.write("project", {"path": str(out_project_path.resolve())}, op="save_as")
         await self.render_pose_sheets(layout["canvas"], info["items"], poses_grid_path)

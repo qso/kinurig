@@ -26,6 +26,9 @@ ARTIFACTS = {
     "layout": SOURCE + "/" + MANIFEST,
     "rig": SOURCE + "/character.psd2live",
     "acting": "qa/acting-review.json",
+    "turn-sheet": "qa/native-turn-review.png",
+    "turn-check": "qa/native-turn-review.json",
+    "strand-check": "qa/strand-projection.json",
     "detail": SOURCE + "/portrait-detail.json",
     "poses": "qa/poses.png",
     "restack": "qa/restack.png",
@@ -192,7 +195,8 @@ def inspect(model, rid):
     result["issues"].extend(state.get("qa", {}).get("issues", []))
     result["issues"] = list(dict.fromkeys(result["issues"]))
     result["qa"] = {
-        k: state.get("qa", {}).get(k) for k in ("passed", "foreground_match_pct", "export_losses")
+        k: state.get("qa", {}).get(k)
+        for k in ("passed", "foreground_match_pct", "export_losses", "turn_review", "strand_review")
     }
     result["losses"] = {}
     for key in ("cubism", "vtube", "web"):

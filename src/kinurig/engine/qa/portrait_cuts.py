@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .head_lips import measure_mouth_backing
+from .rear_hair import contact_history, inspect_rear
 from .visual_qa import qa_font
 
 _GROUPS = (
@@ -130,12 +131,14 @@ def inspect_cuts(manifest: Path, out: Path):
         "layers": len(records),
         "empty": empty,
         "mouth": mouth.get("status"),
+        "rear_hair": inspect_rear(layers, root),
         "notes": sum(bool(item["notes"]) for item in records),
     }
     details = {
         **summary,
         "layout_sha256": hashlib.sha256(raw).hexdigest(),
         "mouth_backing": mouth,
+        "contact_registration": contact_history(root),
         "parts": records,
     }
     (out / "portrait-cuts.json").write_text(json.dumps(details, ensure_ascii=False, indent=2))

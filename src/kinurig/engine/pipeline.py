@@ -280,6 +280,8 @@ def write_delivery(root, state):
             duplicate_paint=summary.get("duplicate_paint"),
             video_seam=report.get("video_seam", {}).get("status"),
             performance=report.get("performance", {}),
+            turn_review=summary.get("turn_review"),
+            strand_review=summary.get("strand_review"),
         ),
     )
     write_json(root / "manifest.json", document.model_dump(exclude_none=True))
@@ -297,7 +299,14 @@ def refresh_qa(root, cfg, previous=None):
         state["qa"], files = collect(root, production_config(cfg, root), previous=previous)
         for label in list(state["artifacts"]):
             if (
-                label == "同动作修前修后" or label.startswith("动作修订对照 · ")
+                label
+                in {
+                    "同动作修前修后",
+                    "转头俯仰与后发底画",
+                    "组合头姿与底画实测",
+                    "前发连续转向实测",
+                }
+                or label.startswith("动作修订对照 · ")
             ) and label not in files:
                 del state["artifacts"][label]
         state["artifacts"].update(files)

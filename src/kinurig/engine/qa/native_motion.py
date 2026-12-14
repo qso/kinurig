@@ -63,7 +63,9 @@ def _drive(t, stance=None):
 _CAPTURE = """
 const make = CubismStudioSDK.CubismMoc.prototype.createModel;
 CubismStudioSDK.CubismMoc.prototype.createModel = function(...args){
-  return window.subject = make.apply(this, args);
+  const instance = make.apply(this, args);
+  window.subject ??= instance;
+  return instance;
 };
 let n=0, pending=new Map();
 window.requestAnimationFrame=fn=>{pending.set(++n,fn);return n};
@@ -177,6 +179,7 @@ def _open_player(browser, folder, height, *, track_surfaces, measure_reveal=Fals
                 script = script.replace(
                     "structure.paint(m);",
                     "structure.paint(m);window.projection=m;"
+                    "window.drawSelection??=selection=>{structure.select(selection);draw();};"
                     "window.startProbe??=id=>structure.exposure(id,draw);",
                 )
             return route.fulfill(

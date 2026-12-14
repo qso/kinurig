@@ -6,15 +6,17 @@
 
 **[▶ 播放完整演示 · 33 秒](https://d1.music.126.net/dmusic/kinurig/kinurig-v8-halo-3842c26c3913.mp4)** · 1080p60 · Halo
 
-这段演示录自 V8，部分制作过程经过剪辑和加速。当前工作台使用 8.2 流程。演示角色的模型文件和配乐不随源码分发。
+这段演示录自 V8，部分制作过程经过剪辑和加速。当前工作台使用 8.3.1 流程。演示角色的模型文件和配乐不随源码分发。
 
-KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 [Agent 技能](skills/kinurig/SKILL.md)。可以从一张立绘、一句话或已经配准的分层开始。确认原画后，可以一键拆图、绑定、导出和检查，也可以停在分层阶段，交给画师修正，再由绑定师和审阅人继续。
+KinuRig 把 **8.3.1 泛用制作流程**放进本地工作台、JSON 命令行和 [Agent 技能](skills/kinurig/SKILL.md)。可以从一张立绘、一句话或已经配准的分层开始。确认原画后，可以一键拆图、绑定、导出和检查，也可以停在分层阶段，交给画师修正，再由绑定师和审阅人继续。
 
 ```text
 原画确认 → 分层与遮挡补全 → 按运动规划拆面 → 网格与材质绑定 → 原生动作回放
               ↓                  ↓                  ↓               ↓
            分层 PSD          配准 PNG 与清单     Cubism 工程     VTube / Web
 ```
+
+**先看转头，再决定是否交付。** 打开「审阅 → 同步看转头」，左边选旧版，右边保留新版。用同一条鼠标轨迹，看远侧眼睛怎么收、鬓角有没有露底、停下时发根和发梢怎么回落。也可以[导出同机位对照图和测量结果](docs/turn-review.md)。
 
 ## 用 Agent 开始
 
@@ -92,7 +94,7 @@ uv run --frozen kinurig build MODEL_ID
 uv run --frozen kinurig history MODEL_ID
 ```
 
-用 `new 名称 --prompt "形象描述" --allow-images` 起稿，用 `new 名称 --layout /路径/layout_manifest.json` 导入已有分层。全身图加 `--mode full_body`。提示词和原画可通过 `--spec` 指定[结构化制作要求](docs/character-spec.schema.json)。[8.2 流程手册](docs/workflow-8.2.md)列出拆面规划、局部返修、版本冲突与恢复命令。
+用 `new 名称 --prompt "形象描述" --allow-images` 起稿，用 `new 名称 --layout /路径/layout_manifest.json` 导入已有分层。全身图加 `--mode full_body`。提示词和原画可通过 `--spec` 指定[结构化制作要求](docs/character-spec.schema.json)。[8.3.1 流程手册](docs/workflow-8.3.1.md)列出拆面规划、局部返修、版本冲突与恢复命令。
 
 ## 文件和排障
 

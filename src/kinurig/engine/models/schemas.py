@@ -302,6 +302,8 @@ class QAReport(BaseModel):
     duplicate_paint: str | None = None
     video_seam: str | None = None
     performance: dict = Field(default_factory=dict)
+    turn_review: dict | None = None
+    strand_review: dict | None = None
 
 
 class DeliveryManifest(BaseModel):

@@ -1,76 +1,65 @@
-"""Measure how much lateral motion the stock head and body already impart to long locks."""
+"""Anchor the upper portion of long rear hair to skull motion, not to an inertial channel."""
 
-import asyncio
-import statistics
-import tempfile
-
-import numpy as np
-
-from .mesh_fit import Trial, capture
+from __future__ import annotations
 
 
-async def measure_origin(session, layers, rear, params):
-    """Project a representative horizontal turn into the active rig's pixel space.
-
-    Locks share one attachment point even if their paintings have different
-    bounds. Compensate excess forward travel on the common carry axis. Its
-    nominal peak at this drive is 0.5, so both ends of an axis need twice
-    the correction. A small counter-swing leaves the hair behind the head.
-    """
-    face = next(
-        (
-            r["rect"]
-            for r in layers
-            if r.get("tags") == ["face"]
-            and not r.get("reference")
-            and not r.get("variant")
-            and r.get("visible", True)
-        ),
-        None,
-    )
+def attachment(layers, rear):
+    """Use the full group's depth even for a child cut that begins below the ear."""
+    faces = [
+        r
+        for r in layers
+        if r.get("tags") == ["face"]
+        and not r.get("reference")
+        and not r.get("variant")
+        and r.get("visible", True)
+    ]
     span = max((r["height"] for _, r, _ in rear.values()), default=0)
-    if not face or span < 1.2 * face["height"] or not span:
-        return {"offset_px": 0, "status": "short_or_unanchored"}
-    targets = [m for m, r, role in rear.values() if role == "mantle" and r["height"] >= 0.72 * span]
-    if not targets:
-        targets = [m for m, r, _ in rear.values() if r["height"] == span]
-    vector = {
-        "ParamAngleX": 29.4,
-        "ParamBodyAngleX": 5.35,
-        "ParamBodyAngleZ": 1.27,
-        "ParamSkelWeight": 0.092,
-    }
-    poses = [{}]
-    for sign in (1, -1):
-        poses.append(
-            {
-                k: min(params[k]["max"], max(params[k]["min"], sign * v))
-                for k, v in vector.items()
-                if k in params
-            }
-        )
-    with tempfile.TemporaryDirectory(prefix="rear-origin-") as tmp:
-        probe = await Trial(session, tmp).export("scalp")
-        data = await asyncio.to_thread(capture, probe, targets, poses=poses)
-    drifts = {}
-    for name, vertices in data["xy"].items():
-        # Cubism model space has positive Y up. Exclude wisps below the crown.
-        y = vertices[0, :, 1]
-        if len(y) and np.ptp(y) > 0:
-            root = y >= y.max() - 0.16 * np.ptp(y)
-            drifts[name] = float((vertices[1, root, 0] - vertices[2, root, 0]).mean() / 2)
-    if not drifts:
-        return {"offset_px": 0, "status": "no_root"}
-    drift = statistics.median(drifts.values())
-    width = face["width"]
-    offset = min(0.212 * width, 0.052 * span, max(0.0, 2 * (drift + 0.022 * width)))
+    if len(faces) != 1 or not span:
+        return {"status": "unanchored"}
+    face = faces[0]["rect"]
+    top = min(r["top"] for _, r, _ in rear.values())
+    # Short bobs and pieces starting below the jaw have no long common cap.
+    ear = face["top"] + 0.75 * face["height"]
+    if (
+        span < 1.2 * face["height"]
+        or top >= ear
+        or not any(role == "mantle" and r["top"] < ear for _, r, role in rear.values())
+    ):
+        return {"status": "short_or_unanchored"}
     return {
-        "status": "measured",
-        "axis": "ParamLocksCarry",
-        "poses": poses,
-        "roots_px": drifts,
-        "drift_px": drift,
-        "offset_px": offset,
-        "face_width": width,
+        "status": "anchored",
+        "face_layer": faces[0]["id"],
+        "face_width": face["width"],
         "length": span,
+        "root_depth": min(0.245, max(0.065, (ear - top) / span)),
+        "top": top,
+        "carry": 0.096,
+        "trail": 0.083,
     }
+
+
+def lateral_ops(plan, depth, width, carry, trail):
+    """Displace the three cage rows independently in the same global length units.
+
+    The first mode carries the mass. The second bends in the opposite direction
+    near the top, then follows the delayed tip. No additional whole-lock offset:
+    the native head hierarchy already provides the root's translation and yaw.
+    """
+    hold = plan["root_depth"]
+    start, end = depth
+    rows = ((start, -0.1, 0.24), ((start + end) / 2, 0.26, 0.74), (end, 0.76, 1.1))
+    ops = []
+    for z, lo, hi in rows:
+        q = max(0.0, (z - hold) / (1 - hold))
+        lead = carry * plan["carry"] * q * (0.33 + 0.67 * q)
+        lag = trail * plan["trail"] * q * (-0.55 + 1.55 * q)
+        shift = (lead + lag) * plan["length"] / width
+        if abs(shift) > 1.0e-6:
+            ops.append(
+                {
+                    "type": "translate",
+                    "selection": {"rect": [-0.1, lo, 1.1, hi]},
+                    "delta": [shift, 0],
+                }
+            )
+    return ops

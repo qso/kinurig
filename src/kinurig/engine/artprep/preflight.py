@@ -17,6 +17,7 @@ from PIL import Image
 from ..models.schemas import LayoutManifest
 from ..packaging.layout_manifest import validate_layout_manifest_on_disk, write_layout_manifest
 from ..rigging.material_motion import read_materials
+from ..rigging.sleeve_clasps import is_shoulder_drape
 from .articulation import articulate
 from .motion_plan import read_alpha, terminal_fan
 from .strip_sections import measure_strips, section_strips
@@ -88,6 +89,9 @@ def plan_motion(manifest: Path):
                 panels.append(key)
             elif rect["height"] >= 0.1 * canvas["height"]:
                 top.append(key)
+        if "ribbon" in tags and is_shoulder_drape(layer):
+            notes.append({"layer": key, "reason": "保留肩部挂点与连续披帛，复核抬臂时的下摆"})
+            continue
         if "ribbon" in tags and key in movable:
             guide = movable[key]
             if guide["arc_px"] >= guide["width_px"] * 8:

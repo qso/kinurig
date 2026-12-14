@@ -17,6 +17,7 @@ from scipy.ndimage import gaussian_filter1d
 
 from ..models.schemas import LayoutLayer
 from ..packaging.psd_builder import visible_in_neutral_pose
+from ..rigging.sleeve_clasps import is_shoulder_drape
 from .strand_flow import _plate
 
 
@@ -82,6 +83,11 @@ def measure_strips(layers, asset_dir, decisions, canvas):
         key = layer["id"]
         spec = describe(layer)
         tags = set(layer["tags"])
+        # A mounted veil is skinned to the arm, even when its silhouette
+        # also admits a long centreline. Never seed a second set of mesh
+        # keys there. The hanging solver still bends it about its clasp.
+        if is_shoulder_drape(layer):
+            continue
         if not spec or spec[2] != "ribbon" or tags & {"ear", "pendant", "rigid"}:
             continue
         if (
@@ -255,6 +261,8 @@ def collect_strips(layers, asset_dir, decisions, canvas):
         for i, piece in enumerate(group["segments"]):
             key = piece["layer"]
             row = table.get(key)
+            if row and is_shoulder_drape(row):
+                raise ValueError(f"{key} 已由肩部挂点驱动，请从连续披帛原稿重新规划")
             if (
                 not row
                 or row["rect"] != piece["rect"]

@@ -395,10 +395,9 @@ async def bind_follow_through(
         mesh: {"layer": k, "role": role} for k, (mesh, _, role) in {**rear, **long_skirts}.items()
     }
     report["mesh_flow"] = await author_terminals(session, layers, mobile, planning)
-    from .scalp import measure_origin
+    from .scalp import attachment, lateral_ops
 
-    report["scalp"] = await measure_origin(session, layers, rear, params)
-    offset = report["scalp"]["offset_px"]
+    scalp = report["scalp"] = attachment(layers, rear)
     mounts = await _cages(session, {**rear, **skirts}, "Follow")
     vertical = await _cages(session, {**rear, **long_skirts}, "Rise") if rear or long_skirts else {}
     labels = {}
@@ -425,14 +424,15 @@ async def bind_follow_through(
             # The second mode reaches the tip later. A slit panel can roll
             # more tightly than a continuous, overlapping front pleat.
             curve = 1.23 if hair else 0.50 if not short else 0.21
+            rooted = hair and scalp["status"] == "anchored"
             for sign in (-1, 1):
-                lead.append(_band(warp, sign, base, end, gain * width, curvature=curve))
-                if hair and offset:
-                    # Apply the same physical drift to all child cuts.
-                    lead[-1]["operations"].append(
-                        {"type": "translate", "delta": [sign * offset / r["width"], 0]}
-                    )
-                if not short:
+                if rooted:
+                    for mode, a, b in ((lead, sign, 0), (trail, 0, sign)):
+                        ops = lateral_ops(scalp, (base, end), r["width"], a, b)
+                        mode.append({"target": warp, "value": sign, "operations": ops})
+                else:
+                    lead.append(_band(warp, sign, base, end, gain * width, curvature=curve))
+                if not short and not rooted:
                     spread = 0.091 if hair else gain * 0.52
                     trail.append(
                         _band(
@@ -446,7 +446,7 @@ async def bind_follow_through(
                 "role": role,
                 "depth": [base, end],
                 "lift_amount": amount,
-                "bend_curvature": curve,
+                **({"root_depth": scalp["root_depth"]} if rooted else {"bend_curvature": curve}),
                 "lift_span": length,
                 "warp": warp,
                 "vertical": vertical.get(k, warp),

@@ -39,6 +39,15 @@ def static(request):
 
 
 def index(request):
+    def latest_native(model):
+        for r in reversed(model["revisions"]):
+            if (
+                r["state"] in ("ready", "needs_review")
+                and (db.job(r["id"]) / "qa/native-view/cubism-view.json").is_file()
+            ):
+                return {k: r.get(k) for k in ("id", "number", "workflow")}
+        return None
+
     keys = ("id", "name", "head", "approved", "updated", "mode", "profile")
     return JSONResponse(
         dict(
@@ -46,7 +55,7 @@ def index(request):
             version=__version__,
             capabilities=capabilities(),
             materials=list(MATERIALS),
-            models=[{k: m[k] for k in keys} for m in db.projects()],
+            models=[dict({k: m[k] for k in keys}, native=latest_native(m)) for m in db.projects()],
         )
     )
 

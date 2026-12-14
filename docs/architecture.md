@@ -1,6 +1,6 @@
 # Architecture
 
-KinuRig has one production path. The web interface and agent use the same revision operations as the CLI. Package versions track application changes. Workflow **8.2** identifies the production recipes and quality requirements.
+KinuRig has one production path. The web interface and agent use the same revision operations as the CLI. Package versions track application changes. Workflow **8.3.1** identifies the production recipes and quality requirements.
 
 ```text
       web/ → studio/server.py       CLI / agent → cli.py
@@ -30,6 +30,10 @@ KinuRig has one production path. The web interface and agent use the same revisi
 `art` is a drawing. `source` contains editable layers. `working` reserves the current head for the worker. `ready` and `needs_review` are completed machine results. A failure creates a `failed` record. A human approval is a separate pointer. Editing source creates a child revision and requires a fresh bind for geometry and playback. Discarding a browser tab does not erase a completed revision.
 
 Use `KINURIG_HOME` for the private library. Each revision has its own `jobs/<id>` directory. Input hashes and recipe hashes protect artwork identity. Bundle outputs and `manifest.json` belong to that revision. The runtime cache is keyed by the SDK digest, bridge source and compiler version. Shared weights live in `~/.cache/kinurig`. Keep the library on local storage supporting POSIX locks. Coordination assumes a trusted workstation and named reviewers. No remote accounts, access control or multi-host synchronization are provided.
+
+## Measuring a turn
+
+The source planner resolves shoulder attachment before proposing free strips. The rigging pass measures the existing keyforms in the exported model. It evaluates candidate edits on copies, then validates the accepted projection on the final export. The Web runtime and native Cubism preview remain separate targets. The QA pass records measurements against the native files, including the physics digest, and exposes the [turn review](turn-review.md) in Studio and the CLI. Re-inspecting an older build writes to a fresh directory outside the library.
 
 ## Extension rules
 

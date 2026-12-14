@@ -5,6 +5,9 @@ import numpy as np
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
 
+from .strand_contacts import separate_strands
+from .turn_paint import reconcile_neck, register_hair_light
+
 
 def pendant_footprint(alpha):
     """The cast shadow and the painted interior of an open hoop travel with the jewellery."""
@@ -94,6 +97,10 @@ def restore_source_surfaces(layers, out, source):
     above = np.zeros_like(count)
     landmarks = np.zeros_like(count)
     moving_jewels = head_underpaint_mask(layers, out, (w, h))
+    face_width = next(
+        (r["rect"]["width"] for r in layers if r.get("tags") == ["face"]),
+        min(w, h) * 0.12,
+    )
     eye_y = []
     records = []
     for entry in layers:
@@ -183,6 +190,7 @@ def restore_source_surfaces(layers, out, source):
                 orbital = np.arange(t, b)[:, None] < np.median(eye_y) + 0.08 * ph
                 safe &= ~orbital
             interior = safe & close_color
+            contact = None
             if entry["id"] == "face":
                 # An abrupt transition at the eye exclusion leaves a rectangular cheek
                 # edge on animated bare skin. Keep the approved gradients at the cheek.
@@ -200,6 +208,16 @@ def restore_source_surfaces(layers, out, source):
                     blend[interior & jaw] = 1
                 blend = blend[..., None]
                 material[..., :3] = np.rint(material[..., :3] * (1 - blend) + ref[..., :3] * blend)
+            elif {"hair", "back"} <= tags:
+                plate = material.copy()
+                material[interior, :3] = ref[interior, :3]
+                contact = register_hair_light(
+                    plate,
+                    material,
+                    np.uint8(guard) * 255,
+                    max(3, round(0.08 * face_width)),
+                    protected=moving_jewels[box] != 0,
+                )
             else:
                 material[interior, :3] = ref[interior, :3]
             # At an outer silhouette only the one registered owner receives the source
@@ -225,6 +243,13 @@ def restore_source_surfaces(layers, out, source):
                     "source_interior": int(interior.sum()),
                     "single_owner_contour": int(contour.sum()),
                 }
+                if contact:
+                    proof[entry["id"]]["moving_contact"] = contact
         prev = above[y : y + ph, x : x + pw]
         np.maximum(prev, alpha, out=prev)
+    front_first = list(reversed(layers))
+    for key, record in reconcile_neck(front_first, out, (w, h), proof).items():
+        proof[key]["neck_join"] = record
+    for key, evidence in separate_strands(front_first, out, registered=proof).items():
+        proof[key]["strand_edge"] = evidence
     return proof

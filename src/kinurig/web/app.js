@@ -10,6 +10,7 @@ import {
   technical,
 } from "./names.js";
 import { Stage } from "./stage.js";
+import { openTurns, turnStats } from "./turns.js";
 const path = (id) => "/api/models/" + id,
   url = (id, r) => path(id) + "/revisions/" + r;
 let catalog,
@@ -535,6 +536,16 @@ function reviewPanel() {
     .join("");
   return (
     `<div class="block">${stats}${btn("comment", "plus", "comment", "outline wide")}${btn("approve", "check", model.approved === rev.id ? "approved" : "approve", "primary wide", unresolved || model.approved === rev.id ? "disabled" : "")}${unresolved ? `<p class="hint">${t("unresolved")}</p>` : ""}</div>` +
+    (info.native
+      ? section(
+          t("turnReview"),
+          turnStats(qa, kv) +
+            btn("turn-room", "compare", "turnRoom", "outline wide") +
+            (info.artifacts.includes("turn-sheet")
+              ? actionLink(base + "/turn-sheet", "export", t("turnSheet"))
+              : ""),
+        )
+      : "") +
     (qaText ? section(t("checks"), qaText) : "") +
     (differences
       ? `<details class="block"><summary>${t("conversion")} · ${qa.export_losses}</summary>${differences}</details>`
@@ -594,7 +605,10 @@ function diffPanel() {
         Object.entries(changes)
           .map(([k, list]) => kv(t(k), list.length))
           .join("") +
-        (!delta ? `<p class="hint">${t("same")}</p>` : ""),
+        (!delta ? `<p class="hint">${t("same")}</p>` : "") +
+        (info.native && otherInfo.native
+          ? btn("turn-room", "compare", "turnPair", "outline wide")
+          : ""),
     ) +
     Object.entries(changes)
       .map(([k, list]) =>
@@ -656,6 +670,9 @@ const consent = () =>
   `<label class="consent"><input type="checkbox" name="consent" required>${t("consent")}</label>`;
 const alertLine = (key) => `<p class="warning">${esc(t(key))}</p>`;
 const files = {
+  "turn-sheet": t("turnSheet"),
+  "turn-check": t("turnCheck"),
+  "strand-check": t("strandCheck"),
   detail: t("detailReport"),
   manifest: t("download0"),
   motion: t("download1"),
@@ -869,6 +886,18 @@ async function click(button) {
   if (k === "settings") return settings();
   if (k === "dismiss") return dismiss();
   if (k === "left" || k === "right") return drawer(k);
+  if (k === "turn-room" && info.native) {
+    dialog("turnReview", '<div id="turnRoom"></div>');
+    const chosen = mode === "compare" && otherInfo?.native ? other : null;
+    return openTurns({
+      modal,
+      model,
+      catalog,
+      current: current(),
+      chosen,
+      url,
+    });
+  }
   if (k === "export")
     return dialog(
       "export",

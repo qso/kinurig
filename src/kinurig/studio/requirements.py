@@ -1,4 +1,4 @@
-"""Resolve the 8.2 production toolchain without invoking the image service."""
+"""Resolve the 8.3.1 production toolchain without invoking the image service."""
 
 import hashlib
 import os

@@ -136,7 +136,7 @@ configured|Detected|已检测到|検出済み
 missing|Not configured|未配置|未設定
 local|Local workspace|本地工作区|ローカル環境
 setupHelp|Set environment variables on your computer, then restart Studio. Keys stay on the server. See the README for setup.|请在电脑上设置环境变量并重启工作台。密钥仅由服务端读取，详见 README。|環境変数を設定後、再起動してください。キーはサーバー側のみで使用します。手順は README にあります。
-requirements|Production requirements for workflow 8.2. Missing tools stop the corresponding stage.|8.2 制作依赖。缺少必要的模型或工具会阻止相关步骤。|8.2 の必須環境です。不足がある工程は実行できません。
+requirements|Production requirements for workflow 8.3.1. Missing tools stop the corresponding stage.|8.3.1 制作依赖。缺少必要的模型或工具会阻止相关步骤。|8.3.1 の必須環境です。不足がある工程は実行できません。
 ffmpeg|FFmpeg · libx264|FFmpeg · libx264|FFmpeg · libx264
 weights|Real-ESRGAN weights|Real-ESRGAN 权重|Real-ESRGAN の重み
 torch|PyTorch + NumPy|PyTorch 与 NumPy|PyTorch と NumPy
@@ -202,6 +202,40 @@ download9|Preflight · JSON|拆面规划 · JSON|事前検査 · JSON
 download10|Eye QA · PNG|眼部检查 · PNG|目の検査 · PNG
 download11|Head QA · PNG|头部检查 · PNG|頭部検査 · PNG
 download12|Pitch · PNG|俯仰 · PNG|上下 · PNG
+turnReview|Head turns|转头检查|顔の向きの確認
+faceProjection|Face projection|五官透视|顔の遠近感
+measuredTurn|Measured|已测量|計測済み
+fittedTurn|Calibrated|已校准|補正済み
+partialTurn|Partial|部分测量|一部のみ
+unknownTurn|Unmeasured|未测量|未計測
+partialHint|Eye measurements are available. The rig has no separate nose or mouth mesh for the missing values.|眼部数据可用。鼻或嘴缺少独立网格，对应数据留空。|目の計測値を表示できます。鼻または口の独立メッシュがない項目は空欄です。
+turnRoom|Inspect turns|同步看转头|向きを合わせる
+turnSheet|Turns and underpaint · PNG|转头与底画 · PNG|顔の向きと下地 · PNG
+turnCheck|Turn evidence · JSON|转头实测 · JSON|向きの測定値 · JSON
+strandCheck|Strand geometry · JSON|发束网格 · JSON|毛束メッシュ · JSON
+rootPeak|Roots after a stop|停转后发根横移|停止後の根元の移動
+tipPeak|Tips after a stop|停转后发梢横移|停止後の毛先の移動
+turnUnits|Peak travel relative to face width over 75 frames per side.|左右各保持 75 帧，横移峰值按正面脸宽计算。|左右各 75 フレームの最大移動量を正面の顔幅で割った値です。
+revealFrames|Gaps on reversal|换向露底次数|切り返し時の隙間
+revealSize|Largest gap on reversal|换向最大露底|切り返し時の最大の隙間
+turnFolds|Folds per strand × pose|翻面次数 / 发束与姿态组合|反転数 / 毛束と姿勢の組み合わせ
+turnOpen|Check the silhouette. For hair without a verified continuous backing, some gaps may be intentional.|请看鬓角轮廓。未确认有连续的后发底画，部分留空可能是原画设计。|連続した後ろ髪の下地が確認できません。意図した隙間かどうか、輪郭を確認してください。
+turnNote|Samples with a gap in six direction changes. Area in pixels at 768 × 660.|六次换向中出现鬓角露底的采样次数。面积按 768 × 660 取景计算。|6 回の切り返しでこめかみに隙間が出たサンプル数。面積は 768 × 660 の画像で測定します。
+turnLack|No turn measurement for this rig.|当前模型没有可用的转头测量。|このモデルの向きは未計測です。
+turnSolo|Current revision only|仅当前版本|現在の版のみ
+turnHead|Head and shoulders|头肩|肩から上
+turnFrame|Framing|取景|表示範囲
+turnPair|Compare head turns|转头对照|顔の向きの比較
+turnCircle|Circle|环形跟随|円を描く
+turnSway|Left and right|左右跟随|左右に振る
+turnLift|Up and down|上下跟随|上下に振る
+turnStop|Stop and center|停止并回中|停止して中央へ
+turnLoading|Loading native preview…|正在加载原生预览…|プレビューを読み込み中…
+turnUnsupported|No shared head angle range.|缺少共同的头部参数范围。|共通する頭の可動範囲がありません。
+turnHint|Poses use the shared angle range. Movement uses the same cursor with each rig’s own physics.|定格取双方共同角度。跟随使用同一条鼠标轨迹，各自的物理设置生效。|静止時は共通の角度を使います。追従時は同じ軌跡で各モデルの物理演算を確認できます。
+turnSame|Matched poses use the same angles. Follow a path to watch the hair settle.|点九宫格切换头姿，也可以播放跟随轨迹观察头发回落。|ボタンで向きを指定するか、追従動作で髪の揺れを確認できます。
+turnChoose|Pose grid|九宫格头姿|顔の向き
+turnMotion|Shared motions|共同动作|共通モーション
 pending|Queued|等待执行|待機中
 `.trim();
 export const languages = ["en", "zh", "ja"];

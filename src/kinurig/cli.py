@@ -46,7 +46,7 @@ def parser():
     )
     q = command("doctor", "Report capabilities without reading out credentials or sending requests")
     q.add_argument(
-        "--strict", action="store_true", help="Exit 2 when the complete 8.2 path is unavailable"
+        "--strict", action="store_true", help="Exit 2 when the complete 8.3.1 path is unavailable"
     )
     q = command("setup", "Prepare the required local Cubism viewer from a user-supplied SDK")
     q.add_argument("--sdk-zip", type=Path, required=True)
@@ -69,6 +69,17 @@ def parser():
     q = command("inspect", "Show layer IDs, material decisions, diagnostics and artifacts")
     project(q)
     q.add_argument("--revision")
+    q.add_argument(
+        "--turn-out",
+        type=Path,
+        help="Rerender native turn evidence in a fresh directory outside the library",
+    )
+    q = command("compare-turn", "Export fixed camera and reversal comparisons for two builds")
+    project(q)
+    q.add_argument("--revision", help="Candidate revision (default: latest)")
+    q.add_argument("--previous", required=True, help="Baseline revision ID")
+    q.add_argument("--previous-project", help="Baseline model ID if imported separately")
+    q.add_argument("out", type=Path, help="New directory outside the private library")
     q = command("revise", "Create a new source revision without modifying the base")
     base(q)
     g = q.add_mutually_exclusive_group(required=True)
@@ -211,10 +222,49 @@ def run(a):
     head = m["head"]
     pid = m["id"]
     rid = getattr(a, "revision", None) or head
+
+    def report_dir(folder):
+        out = folder.resolve()
+        db.check(not folder.is_symlink() and not out.exists(), "output_exists")
+        db.check(not out.is_relative_to(db.library()), "immutable")
+        return out
+
     if cmd == "history":
         return m
     if cmd == "inspect":
-        return dict(**inspect(m, rid), directory=str(db.job(rid)))
+        result = dict(**inspect(m, rid), directory=str(db.job(rid)))
+        if a.turn_out:
+            from .engine.qa.turn_pair import inspect_turn
+
+            db.check(
+                result["native"] and result["revision"]["state"] in ("ready", "needs_review"),
+                "unfinished",
+            )
+            result["turn_evidence"] = inspect_turn(
+                db.job(rid), report_dir(a.turn_out), result["revision"]
+            )
+        return result
+    if cmd == "compare-turn":
+        from .engine.qa.turn_pair import compare_turns
+
+        candidate = db.revision(m, rid)
+        previous = db.revision(db.get(a.previous_project) if a.previous_project else m, a.previous)
+        pair = (previous, candidate)
+        db.check(rid != a.previous, "same_revision")
+        db.check(
+            all(
+                rev["state"] in ("ready", "needs_review")
+                and (db.job(rev["id"]) / "qa/native-view/cubism-view.json").is_file()
+                for rev in pair
+            ),
+            "unfinished",
+        )
+        out = report_dir(a.out)
+        labels = [f"v{rev['number']}   /   {rev['id']}" for rev in pair]
+        try:
+            return compare_turns(db.job(a.previous), db.job(rid), out, labels)
+        except ValueError as exc:
+            raise db.Problem("incompatible_turn_comparison") from exc
     if cmd == "review":
         updated = db.review(
             pid, rid, a.action, a.author, layer=a.layer, body=a.body, thread=a.thread, expected=head
@@ -297,12 +347,26 @@ def app():
         from .studio.store import Problem
 
         code = exc.code if isinstance(exc, Problem) else type(exc).__name__
+        hint = (
+            "Run kinurig doctor and kinurig list. Use history PROJECT to inspect failed revisions."
+        )
+        if args.cmd == "compare-turn" or getattr(args, "turn_out", None):
+            hint = {
+                "immutable": "Choose a new output directory outside KINURIG_HOME.",
+                "output_exists": "Choose a fresh output directory. Existing reports are preserved.",
+                "same_revision": "Use history PROJECT to select two distinct builds.",
+                "unfinished": "Choose completed builds with a native preview.",
+                "incompatible_turn_comparison": (
+                    "Check the artwork, registration, shared head angles and native export. "
+                    "Use inspect PROJECT --revision BUILD --turn-out NEW_DIRECTORY on each build."
+                ),
+            }.get(code, hint)
         print(
             json.dumps(
                 {
                     "error": code,
                     "cause": type(exc.__cause__).__name__ if exc.__cause__ else None,
-                    "hint": "Run kinurig doctor and kinurig list. Use history PROJECT to inspect failed revisions.",
+                    "hint": hint,
                 }
             ),
             file=sys.stderr,

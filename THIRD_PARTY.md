@@ -19,5 +19,6 @@ Review ownership and distribution rights for every input, generated layer and ou
 - [Al2d](https://github.com/handsomepwy/Al2d) informed the edge-cleanup and visual inspection workflow.
 - [Mesh Avatar Studio](https://github.com/shinshin86/mesh-avatar-studio) informed image alignment and seam treatment.
 - [See-through](https://github.com/shitagaki-lab/see-through) was studied as a reference for layer decomposition.
+- [LangCore Live2D Studio](https://github.com/Misakago/langcore-live2d-studio/tree/7aeeec7eb5b1446a97168d82f835a2c2ffefe53a) informed our study of face projection, hair attachment and hidden paint. KinuRig implements its own measurements and editable rig corrections. No LangCore code, artwork or rig data is included.
 
 These projects are research references. Bootstrap does not install them. The linked demo video, preview, music and characters are excluded from the MIT grant.

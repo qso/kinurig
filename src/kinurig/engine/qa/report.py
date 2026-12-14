@@ -112,6 +112,8 @@ def evaluate(report, cfg, *, web, controls):
             issues.append("动态验收待复核 · " + key)
     if (acting := report.get("acting_review")) and acting["status"] != "pass":
         issues.extend(acting.get("issues") or ["未获得原生预设动作的完整回放"])
+    issues.extend(report.get("turn_review", {}).get("issues", []))
+    issues.extend(report.get("strand_review", {}).get("issues", []))
     return issues
 
 
@@ -432,6 +434,45 @@ def collect(root, config, *, previous=None):
         files["原生五官取景记录"] = "qa/native-portrait.json"
         if portrait["status"] == "measured":
             files["五官与开口特写"] = "qa/native-portrait.png"
+        from . import turn_review
+
+        try:
+            follow = (
+                state.get("rig_features", {}).get("material_motion", {}).get("follow_through", {})
+            )
+            turns = turn_review.photograph(
+                native, qa / "native-turn-review.png", support=follow.get("temples")
+            )
+        except (PortraitPlayerError, RuntimeError, ValueError, OSError, KeyError) as error:
+            turns = {"status": "not_measured", "error": str(error)[:500]}
+        report["turn_review"] = turn_review.summary(
+            turns, state.get("rig_features", {}), delivered=vtube / "character.moc3"
+        )
+        write_json(qa / "native-turn-review.json", turns)
+        files["组合头姿与底画实测"] = "qa/native-turn-review.json"
+        if turns["status"] == "measured":
+            files["转头俯仰与后发底画"] = "qa/native-turn-review.png"
+    elif config.outputs.vtube_studio:
+        from .turn_review import summary as turn_summary
+
+        report["turn_review"] = turn_summary(
+            {"status": "not_measured"}, state.get("rig_features", {})
+        )
+    strands = state.get("rig_features", {}).get("strand_projection")
+    if strands and config.outputs.vtube_studio:
+        from ..rigging.strand_projection import delivery_evidence
+
+        try:
+            proof = delivery_evidence(vtube / "character.moc3", strands)
+        except (PortraitPlayerError, RuntimeError, ValueError, OSError, KeyError) as error:
+            proof = {
+                "status": "not_measured",
+                "error": str(error)[:500],
+                "issues": ["未能在交付模型复测已校准的前发"],
+            }
+        write_json(qa / "strand-projection.json", proof)
+        report["strand_review"] = proof
+        files["前发连续转向实测"] = "qa/strand-projection.json"
     issues = evaluate(
         report, config.qa, web=web or config.outputs.interactive_wallpaper, controls=controls
     )
@@ -455,6 +496,10 @@ def collect(root, config, *, previous=None):
         "magenta_leak": report["magenta_leak_test"]["status"],
     }
     summary["portrait_cuts"] = cuts
+    if "turn_review" in report:
+        summary["turn_review"] = report["turn_review"]
+    if "strand_review" in report:
+        summary["strand_review"] = report["strand_review"]
     if "acting_review" in report:
         summary["acting_review"] = report["acting_review"]
     if "backing_plates" in report:

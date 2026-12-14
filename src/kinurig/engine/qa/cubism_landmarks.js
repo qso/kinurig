@@ -1,4 +1,4 @@
-async ({mocPath, surfaces, yaw}) => {
+async ({mocPath, surfaces, yaw, allowPartial = false}) => {
   // A second native instance keeps physics, expressions and the live camera out of the measurement.
   const response = await fetch(mocPath);
   if (!response.ok) throw new Error("无法读取测量用 MOC");
@@ -9,14 +9,18 @@ async ({mocPath, surfaces, yaw}) => {
   try {
     const eyes = surfaces?.orbital_paint;
     if (!Array.isArray(eyes) || eyes.length !== 2) return unavailable("需要标注两侧眼窝的网格");
-    const ids = [...eyes, surfaces.nose, surfaces.mouth];
+    let ids = [...eyes, surfaces.nose, surfaces.mouth];
     if (!ids.every(id => typeof id === "string" && id.length) || new Set(ids).size !== 4)
       return unavailable("眼窝、鼻部和嘴部需要四个不同的网格");
     const drawables = new Map(), parameters = new Map();
     for (let i = 0; i < model.getDrawableCount(); i++) drawables.set(model.getDrawableId(i).getString().s, i);
     for (let i = 0; i < model.getParameterCount(); i++) parameters.set(model.getParameterId(i).getString().s, i);
     const missing = ids.filter(id => !drawables.has(id));
-    if (missing.length) return unavailable("请在该模型的 qa/cubism-landmarks.json 标注眼窝、鼻与嘴部网格");
+    if (missing.length && (!allowPartial || eyes.some(id => missing.includes(id))))
+      return { ...unavailable("无法取得标注的五官网格"), missing };
+    // Some flat portraits have no separate nose or closed-lip stroke. Never
+    // substitute the face origin or a zero parallax for absent paint.
+    ids = ids.filter(id => drawables.has(id));
     const axis = parameters.get("ParamAngleX");
     if (axis === undefined || model.getParameterMinimumValue(axis) > -yaw || model.getParameterMaximumValue(axis) < yaw)
       return unavailable("模型的转头范围没有覆盖所选角度");
@@ -55,11 +59,35 @@ async ({mocPath, surfaces, yaw}) => {
         ((frame[id].x - midpoint(frame)) - (rest[id].x - midpoint(rest))) / spacing;
       states[angle] = {
         far_near_width_relative_to_rest: (frame[far].width / frame[near].width) / (rest[far].width / rest[near].width),
-        nose_delta_relative_to_orbits_in_neutral_eye_spacings: shift(surfaces.nose),
-        lip_delta_relative_to_orbits_in_neutral_eye_spacings: shift(surfaces.mouth),
+        ...(frame[surfaces.nose] && {nose_delta_relative_to_orbits_in_neutral_eye_spacings: shift(surfaces.nose)}),
+        ...(frame[surfaces.mouth] && {lip_delta_relative_to_orbits_in_neutral_eye_spacings: shift(surfaces.mouth)}),
       };
     }
-    return {status: "measured", reference_surfaces: {orbital_paint: [left, right], nose: surfaces.nose, mouth: surfaces.mouth}, states};
+    // Keep the yaw-only result for old reports. Return native coordinates
+    // transiently so comparisons and the fitter use the same eye-line frame.
+    const pitchAxis = parameters.get("ParamAngleY");
+    const pitch = pitchAxis === undefined ? 0 : Math.max(0, Math.min(25,
+      -model.getParameterMinimumValue(pitchAxis), model.getParameterMaximumValue(pitchAxis)));
+    const grid = {poses: [], xy: Object.fromEntries(ids.map(id => [id, []]))};
+    for (const x of [0, -yaw, yaw]) {
+      for (const y of (pitch ? [0, -pitch, pitch] : [0])) {
+        model.setParameterValueByIndex(axis, x);
+        if (pitchAxis !== undefined) model.setParameterValueByIndex(pitchAxis, y);
+        model.update();
+        if (ids.some(id => !bounds(id))) {
+          grid.unavailable = "组合角度中标注绘面不可见";
+          continue;
+        }
+        grid.poses.push({ParamAngleX: x, ParamAngleY: y});
+        for (const id of ids) {
+          const coords = model.getDrawableVertexPositions(drawables.get(id));
+          grid.xy[id].push(Array.from(coords, p => p * model.getPixelsPerUnit()));
+        }
+      }
+    }
+    const reference_surfaces = {orbital_paint: [left, right]};
+    for (const role of ["nose", "mouth"]) if (rest[surfaces[role]]) reference_surfaces[role] = surfaces[role];
+    return {status: missing.length ? "partial" : "measured", missing, reference_surfaces, states, pitch, grid};
   } finally {
     moc.deleteModel(model);
     moc.release();

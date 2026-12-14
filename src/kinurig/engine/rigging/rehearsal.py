@@ -120,8 +120,8 @@ async def bind_with_rehearsal(cfg, manifest, work, profile, stage, *, previous=N
             from .hip_calibration import stabilize_hips
 
             await stabilize_hips(cfg, folder, info)
-        # Measure yaw projection for diagnostics without overwriting the native
-        # Chebyshev 3D face/fitted surface with ad-hoc 2D orbit/lip warps.
+        # Record the solver's starting projection. Only the selected rig is
+        # eligible for the joint correction, after its pitch fit has settled.
         try:
             from .yaw_depth import measure_turn
 
@@ -216,4 +216,8 @@ async def bind_with_rehearsal(cfg, manifest, work, profile, stage, *, previous=N
                 )
                 canvas = json.loads(manifest.read_bytes())["canvas"]
                 await session.render_pose_sheets(canvas, info["items"], folder / "poses.png")
+    if info["rig_features"].get("head_pose", {}).get("status") == "pass":
+        from .turn_fit import fit_turn
+
+        await fit_turn(cfg, folder, info, profile, manifest, stage)
     return folder, info

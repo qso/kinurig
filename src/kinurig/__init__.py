@@ -1,4 +1,4 @@
 """KinuRig · local-first character production."""
 
-__version__ = "0.1.0"
-WORKFLOW = "8.2"
+__version__ = "0.2.0"
+WORKFLOW = "8.3.1"

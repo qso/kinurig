@@ -41,6 +41,43 @@ def _landmark_surfaces(job):
     }
 
 
+def native_projection(page, catalog, landmarks, moc_sha, yaw, *, allow_partial=False):
+    """Keep only normalized measurements from the annotated, fingerprinted MOC."""
+    import numpy as np
+
+    from ..rigging.turn_space import TurnSpace
+
+    if landmarks.get("moc_sha256", moc_sha) != moc_sha:
+        return {"status": "not_measured", "reason": "脸部标注与当前 MOC 指纹不符"}
+    result = page.evaluate(
+        Path(__file__).with_name("cubism_landmarks.js").read_text(),
+        {
+            "mocPath": catalog["moc"],
+            "surfaces": landmarks,
+            "yaw": yaw,
+            "allowPartial": allow_partial and "moc_sha256" not in landmarks,
+        },
+    )
+    sample = result.pop("grid", None)
+    if not sample:
+        return result
+    if "unavailable" in sample:
+        result["compound_unavailable"] = sample["unavailable"]
+        return result
+    l, r = landmarks["orbital_paint"]
+    ids = {"eyeL": l, "eyeR": r}
+    for target, role in (("nose", "nose"), ("lips", "mouth")):
+        if landmarks[role] in sample["xy"]:
+            ids[target] = landmarks[role]
+    for key, values in sample["xy"].items():
+        sample["xy"][key] = np.asarray(values).reshape(len(values), -1, 2)
+    try:
+        result["compound"] = TurnSpace(sample, ids).snapshot(yaw, result["pitch"])
+    except ValueError as error:
+        result["compound_unavailable"] = str(error)
+    return result
+
+
 def _capture(browser, source, *, yaw, enable_key, expression, landmarks=None):
     catalog = json.loads((source / "cubism-view.json").read_bytes())
     page = browser.new_page(viewport={"width": 620, "height": 670}, device_scale_factor=1)
@@ -124,13 +161,7 @@ def _capture(browser, source, *, yaw, enable_key, expression, landmarks=None):
         moc_sha = hashlib.sha256((source / catalog["moc"]).read_bytes()).hexdigest()
         projection = {}
         if landmarks is not None:
-            if landmarks.get("moc_sha256", moc_sha) != moc_sha:
-                projection = {"status": "not_measured", "reason": "脸部标注与当前 MOC 指纹不符"}
-            else:
-                projection = page.evaluate(
-                    Path(__file__).with_name("cubism_landmarks.js").read_text(),
-                    {"mocPath": catalog["moc"], "surfaces": landmarks, "yaw": yaw},
-                )
+            projection = native_projection(page, catalog, landmarks, moc_sha, yaw)
         chains = {}
         if catalog.get("physics"):
             chains = measure_drapery(source / catalog["physics"], {}).get("cubism", {})
