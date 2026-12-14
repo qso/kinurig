@@ -10,7 +10,7 @@ English · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 Recorded on V8 with some steps edited and sped up. Studio now runs workflow 8.2. The source distribution excludes the character model files and soundtrack.
 
-KinuRig brings workflow **8.2** to a local web studio, a JSON CLI and an [agent skill](skills/live2d-workbench/SKILL.md). Start with artwork you can use, a prompt, or a registered layer stack. Run the whole build after approving the drawing, or pause at the layer sheet to correct occlusion, materials and outlines. The same engine handles both paths.
+KinuRig brings workflow **8.2** to a local web studio, a JSON CLI and an [agent skill](skills/kinurig/SKILL.md). Start with artwork you can use, a prompt, or a registered layer stack. Run the whole build after approving the drawing, or pause at the layer sheet to correct occlusion, materials and outlines. The same engine handles both paths.
 
 ```text
 Drawing → separation & inpainting → motion surfaces → mesh & binding → native replay
@@ -18,19 +18,32 @@ Drawing → separation & inpainting → motion surfaces → mesh & binding → n
          editable PSD             registered PNGs     Cubism project   VTube / Web
 ```
 
-## [Install with a coding agent](docs/agent-install.md)
+## Start with an agent
 
-Give a terminal-capable agent the source folder and paste this prompt. You supply the official SDK and configure your own credentials locally.
+Paste this into a coding agent with terminal access.
 
-```text
-Follow docs/agent-install.md to install KinuRig workflow 8.2 here with the default high-detail profile. Check dependencies, install local tools, run doctor --strict, start and open Studio, and return the local URL and any missing requirements. Tell me how to obtain the SDK or configure credentials locally if necessary. Never request keys in chat, upload art, create a model or call paid APIs.
+> Run `npx skills add qso/kinurig` and use the kinurig skill to install and open KinuRig Studio. Keep the default quality, verify dependencies and give me the local URL. Do not create a character or call paid APIs during setup.
+
+Or run this in your project, select your agent, then ask it to **use kinurig to install and open Studio**.
+
+```bash
+npx skills add qso/kinurig
 ```
+
+The command installs the skill. First use sets up the production tools. Restart the agent if it cannot see the skill yet. Have Node.js with npx, Git, Bash, curl and tar available. The skill handles the pinned engine, uv, Python, PSD2Live, FFmpeg, browser and default portrait enhancement in user-owned directories. No manual clone is needed.
+
+Two things require your input for full production.
+
+1. Obtain `CubismSdkForWeb-5-r.4.zip` from [Live2D](https://www.live2d.com/en/sdk/download/web/). If the current version differs, check **Download Older Versions** for 5-r.4. Leave it intact in Downloads and ask the agent to resume. A working runtime is reused.
+2. Supply `GEMINI_API_KEY` through the local environment, or ask the agent for the `studio --ask-key` command. Enter the key privately in your terminal for that Studio session only. Keep keys out of chat.
+
+**Next**, try “Use kinurig to separate this full-body drawing and pause for a hair and clothing review” or “Compare the last two revisions of my model”. See [setup and troubleshooting](docs/agent-install.md).
 
 **Optional original resolution.** The default uses Real-ESRGAN for small facial and front hair textures. To omit those weights and PyTorch, set `export KINURIG_PORTRAIT=native` before installation and again in each new Studio or CLI shell. You can request that mode in the agent prompt. Original pixels are preserved and close-ups can be softer. Image access, mattes, separation, expressions, rigging and QA remain unchanged. To restore the default use `unset KINURIG_PORTRAIT`, rerun bootstrap and restart Studio. Existing revisions are preserved.
 
-## Set up a production workstation
+## Manual setup and requirements
 
-Use macOS with Bash, [uv](https://docs.astral.sh/uv/), Node.js with `npx`, `curl`, and FFmpeg with the `libx264` encoder for action previews. The source uses POSIX file locks. Linux requires a compatible compiler and browser and has not been verified here. Use a trusted local account. Put models, SDKs and art **outside** your checkout.
+Verified on Apple Silicon macOS. For manual setup, install Bash, [uv](https://docs.astral.sh/uv/), Node.js with `npx` and `curl`. Bootstrap adds FFmpeg to the local environment if a libx264 encoder is missing. Linux has not been verified end to end. Store models, SDKs and art outside the checkout.
 
 | Required capability | How to supply it |
 | --- | --- |

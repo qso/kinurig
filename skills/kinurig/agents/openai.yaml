@@ -1,0 +1,4 @@
+interface:
+  display_name: "KinuRig"
+  short_description: "Set up Studio and build editable Live2D models"
+  default_prompt: "Use $kinurig to set up the local Live2D workflow and open Studio."

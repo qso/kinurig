@@ -8,7 +8,7 @@
 
 这段演示录自 V8，部分制作过程经过剪辑和加速。当前工作台使用 8.2 流程。演示角色的模型文件和配乐不随源码分发。
 
-KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 [Agent 技能](skills/live2d-workbench/SKILL.md)。可以从一张立绘、一句话或已经配准的分层开始。确认原画后，可以一键拆图、绑定、导出和检查，也可以停在分层阶段，交给画师修正，再由绑定师和审阅人继续。
+KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 [Agent 技能](skills/kinurig/SKILL.md)。可以从一张立绘、一句话或已经配准的分层开始。确认原画后，可以一键拆图、绑定、导出和检查，也可以停在分层阶段，交给画师修正，再由绑定师和审阅人继续。
 
 ```text
 原画确认 → 分层与遮挡补全 → 按运动规划拆面 → 网格与材质绑定 → 原生动作回放
@@ -16,19 +16,32 @@ KinuRig 把 **8.2 泛用制作流程**放进本地工作台、JSON 命令行和 
            分层 PSD          配准 PNG 与清单     Cubism 工程     VTube / Web
 ```
 
-## [让 Agent 帮你安装](docs/agent-install.md)
+## 用 Agent 开始
 
-把源码目录交给能执行终端命令的 Agent，复制下面这段话即可。首次安装仍需你本人获取官方 SDK 并在本机配置密钥。
+把这一句话发给能操作终端的 Agent。
 
-```text
-请按 docs/agent-install.md 在这台电脑安装 KinuRig 8.2，使用默认高画质模式。检查依赖，完成本地安装，运行 doctor --strict，启动并打开工作台，把体验地址和缺项发给我。需要我获取 SDK 或配置密钥时，告诉我具体做法。不要在聊天里索取密钥，不要上传素材、创建角色或调用付费 API。
+> 请运行 `npx skills add qso/kinurig` 安装 kinurig 技能，再用它安装并打开 KinuRig 工作台。使用默认高画质，检查依赖，给我本地地址。先不要生成角色或调用付费接口。
+
+自己装技能也可以。在你的项目目录执行下面这条命令，选好 Agent，再对它说「用 kinurig 安装并打开工作台」。
+
+```bash
+npx skills add qso/kinurig
 ```
+
+**命令安装技能，首次调用技能才会安装制作工具。** 如果当前会话没有发现技能，请重新打开 Agent。安装需要 Node.js（含 npx）、Git、Bash、curl 和 tar。技能会在用户目录准备固定版本的引擎、uv、Python、PSD2Live、FFmpeg、浏览器和默认的局部超分环境。不需要手动克隆仓库。
+
+完整制作还需要你本人完成两步。
+
+1. 在 [Live2D 官网](https://www.live2d.com/en/sdk/download/web/) 获取 `CubismSdkForWeb-5-r.4.zip`。若最新版不匹配，在「Download Older Versions」中选择 5-r.4。把原始 ZIP 放进「下载」目录。告诉 Agent「继续安装」即可。已有可用运行环境会复用。
+2. 通过本机环境设置 `GEMINI_API_KEY`，或请 Agent 给出 `studio --ask-key` 启动命令，在自己的终端隐藏输入。后者只对这次工作台会话有效。不要把密钥发到聊天里。
+
+**接着做模型**，例如「用 kinurig 把这张全身立绘先拆成分层，停下来让我检查发梢和衣摆」。也可以说「继续上次的模型，对比最近两个版本」。[安装与排障](docs/agent-install.md)
 
 **可选的原图分辨率模式**。默认会给低分辨率的五官、前发等小图层做 Real-ESRGAN 局部超分。如果不想安装权重和 PyTorch，在运行安装脚本前执行 `export KINURIG_PORTRAIT=native`，每次启动工作台或运行 CLI 也使用该设置。也可以直接在上面的提示词中指定这个模式。它保留原始像素，特写可能不够锐利。抠图、自动分层、表情和绑定验收照常运行，图片 API 仍然必需。要恢复默认模式，执行 `unset KINURIG_PORTRAIT`，重新运行安装脚本并重启工作台。已有版本不会被改写。
 
-## 先准备完整的制作环境
+## 手动安装与依赖说明
 
-已在 macOS 上验证。准备 Bash、[uv](https://docs.astral.sh/uv/)、含 `npx` 的 Node.js、`curl` 和支持 `libx264` 的 FFmpeg（用于动作验收）。工程使用 POSIX 文件锁。Linux 需有兼容的编译器和浏览器，尚未在此环境实测。请把素材、SDK、权重和私有数据保存在仓库外。
+已在 macOS Apple Silicon 验证。手动安装需准备 Bash、[uv](https://docs.astral.sh/uv/)、含 `npx` 的 Node.js 和 `curl`。缺少带 `libx264` 的 FFmpeg 时，安装脚本会在项目虚拟环境中补齐。Linux 尚未完整实测。请将原画、SDK 和模型数据保存在源码目录外。
 
 | 必需能力 | 配置方式 |
 | --- | --- |

@@ -9,6 +9,7 @@ KinuRig's original code is distributed under the [MIT license](LICENSE). Other c
 | [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) and [PyTorch](https://pytorch.org/) | The installer places the selected weights and inference environment outside the repository by default. Consult the upstream terms for each artifact. |
 | [Gemini API](https://ai.google.dev/) | Image generation and decomposition require an account with appropriate model access. Provider usage terms and billing apply. |
 | Node.js, esbuild, Chromium, Chrome and FFmpeg | Local tools. Install according to their respective terms. QA previews require libx264. If missing, bootstrap installs a hash-checked [imageio-ffmpeg](https://pypi.org/project/imageio-ffmpeg/0.6.0/) wheel locally. FFmpeg binaries are subject to their own terms. |
+| [uv](https://github.com/astral-sh/uv) | The skill can install a SHA-256 verified uv binary from the official release into the local library. |
 | Python packages | The Python distribution lists direct requirements in `pyproject.toml`. The reproducible checkout pins transitive dependencies in `uv.lock`. Preserve upstream notices when redistributing dependencies. |
 
 Review ownership and distribution rights for every input, generated layer and output before publishing. KinuRig's code license does not grant rights to third-party characters or logos.
